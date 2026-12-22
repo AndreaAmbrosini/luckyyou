@@ -17,6 +17,7 @@ import {
   currentUser,
   fillStorage,
   moveOnToShows,
+  nextJob,
   pickShow,
   pickerNames,
   quoted,
@@ -1172,7 +1173,7 @@ describeSpec(await loadFeature('./line-up.feature'), ({ Rule }) => {
         await currentUser().click(startButton());
         await resultHeading();
         // And once more, on what "Surprise" drew.
-        await choose("Change who's in");
+        await nextJob();
         await moveOnToShows();
         await pickShow('Hat Show');
         await currentUser().click(postcard('Surprise'));

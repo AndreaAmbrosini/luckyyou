@@ -1,6 +1,6 @@
 import { loadFeature } from '@amiceli/vitest-cucumber';
 import { screen, within } from '@testing-library/react';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import {
   addField,
   addName,
@@ -9,15 +9,20 @@ import {
   currentUser,
   fillStorage,
   listNames,
+  nextJob,
   quoted,
   refusal,
   reload,
   renderApp,
+  resultHeading,
+  startShow,
   storePeople,
+  stubDraws,
   tickBox,
   tickedNames,
   toggle,
 } from './support/app';
+import { fakeScenario } from './support/fake-scenarios';
 import { describeSpec } from './support/spec';
 
 const FLAGS = ['🇮🇹', '🇫🇷', '🇯🇵', '🇧🇷', '🇳🇬', '🇨🇦'];
@@ -33,6 +38,13 @@ function storedPeople(text: string) {
 function givenList(text: string) {
   storePeople(storedPeople(text));
   renderApp();
+}
+
+/** A show's result, on which the app picked `winner` of `names`. */
+async function won(names: readonly string[], winner: string) {
+  stubDraws(names.indexOf(winner));
+  await startShow(names, fakeScenario());
+  await resultHeading();
 }
 
 describeSpec(await loadFeature('./people.feature'), ({ Rule }) => {
@@ -225,6 +237,47 @@ describeSpec(await loadFeature('./people.feature'), ({ Rule }) => {
       Then('nobody is ticked', () => {
         expect(tickedNames()).toEqual([]);
         expect(listNames()).toEqual(['Anna', 'Ben']);
+      });
+    });
+  });
+
+  Rule('Whoever won sits out the rest of the day', ({ RuleScenario }) => {
+    RuleScenario('A winner is out for today, and back in tomorrow', ({ Given, When, Then }) => {
+      Given(
+        `{any} are ticked, and {string} won today's first job`,
+        (_, names: string, winner: string) => won(quoted(names), winner),
+      );
+      When('I go on to the next job', () => nextJob());
+      Then('{string} is unticked', (_, name: string) => {
+        expect(tickBox(name)).not.toBeChecked();
+      });
+      When('I reload the page', () => {
+        reload();
+      });
+      Then('{string} is still unticked', (_, name: string) => {
+        expect(tickBox(name)).not.toBeChecked();
+      });
+      When('I open the app the next day', () => {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        vi.useFakeTimers({ now: tomorrow, toFake: ['Date'] });
+        reload();
+      });
+      Then('{string} is ticked', (_, name: string) => {
+        expect(tickBox(name)).toBeChecked();
+      });
+    });
+
+    RuleScenario('Ticking a winner brings them back', ({ Given, When, And, Then }) => {
+      Given(
+        `{any} are ticked, and {string} won today's first job`,
+        (_, names: string, winner: string) => won(quoted(names), winner),
+      );
+      When('I go on to the next job', () => nextJob());
+      And('I tick {string}', (_, name: string) => toggle(name));
+      Then('{string} is ticked, as if they had never won', (_, name: string) => {
+        expect(tickBox(name)).toBeChecked();
+        expect(localStorage.getItem('luckyyou:v1:people')).not.toContain('wonOn');
       });
     });
   });

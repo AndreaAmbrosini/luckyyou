@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { HEAD_COUNT } from '../scenario-kit/contract';
 import { Button } from '../ui/Button';
-import { RunAgainIcon } from '../ui/icons';
+import { ArrowRightIcon, RunAgainIcon } from '../ui/icons';
 import { useFitText } from '../ui/useFitText';
 import styles from './Result.module.css';
 import type { Run } from './ShowScreen';
@@ -9,8 +10,9 @@ import { LAST_WAH, playTaDa } from './taDa';
 export interface ResultProps {
   run: Run;
   onRunAgain(): void;
-  onRunWithout(): void;
-  onChangeWhosIn(): void;
+  /** The winner has their job: back to Who's in for the next one, without them. */
+  onNextJob(): void;
+  onDifferentShow(): void;
 }
 
 const STAR = 'M12 1.5l2.6 7.1 7.4.3-5.8 4.6 2 7.2L12 16.6l-6.2 4.1 2-7.2L2 8.9l7.4-.3z';
@@ -75,13 +77,12 @@ const prefersReducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** Winning is losing: the person picked gets the job, and a congratulation. */
-export function Result({ run, onRunAgain, onRunWithout, onChangeWhosIn }: ResultProps) {
+export function Result({ run, onRunAgain, onNextJob, onDifferentShow }: ResultProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const name = useFitText<HTMLSpanElement>(run.unlucky);
-  const reasonId = useId();
   const [still] = useState(prefersReducedMotion);
 
-  const { scenario, unlucky } = run;
+  const { unlucky } = run;
   const times = still ? AT_ONCE : reveal();
 
   // The buttons can't be focused or pressed until the last of them has risen in.
@@ -99,11 +100,6 @@ export function Result({ run, onRunAgain, onRunWithout, onChangeWhosIn }: Result
     const { landed, deflates } = still ? { landed: 0.3, deflates: 1.1 } : reveal();
     return playTaDa({ muted: run.muted, landsAt: landed, deflatesAt: deflates });
   }, [run, still]);
-
-  const tooFew =
-    run.names.length - 1 < scenario.people.min
-      ? `${scenario.name} needs at least ${scenario.people.min} people.`
-      : null;
 
   return (
     <main className={styles.result}>
@@ -165,29 +161,19 @@ export function Result({ run, onRunAgain, onRunWithout, onChangeWhosIn }: Result
       </div>
 
       <div className={styles.actions} style={at(times.buttons)} inert={!ready}>
-        <Button variant="primary" onClick={onRunAgain}>
+        <Button variant="primary" onClick={onNextJob}>
+          {/* Two can't lose one and still have a pick. */}
+          {run.names.length > HEAD_COUNT.min ? `Next job, without ${unlucky}` : 'Next job'}
+          <ArrowRightIcon size={26} />
+        </Button>
+        <Button variant="outline" onClick={onRunAgain}>
           <RunAgainIcon />
           Run again
         </Button>
-        <Button
-          variant="outline"
-          aria-disabled={tooFew ? true : undefined}
-          aria-describedby={tooFew ? reasonId : undefined}
-          onClick={() => {
-            if (!tooFew) onRunWithout();
-          }}
-        >
-          Run again without {unlucky}
-        </Button>
-        <Button variant="quiet" onClick={onChangeWhosIn}>
-          Change who's in
+        <Button variant="outline" onClick={onDifferentShow}>
+          Different show
         </Button>
       </div>
-      {tooFew && (
-        <p id={reasonId} className={styles.reason} style={at(times.buttons)}>
-          {tooFew}
-        </p>
-      )}
     </main>
   );
 }

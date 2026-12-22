@@ -11,6 +11,7 @@ import {
   fakeFullscreen,
   mainButton,
   moveOnToShows,
+  nextJob,
   quoted,
   reload,
   renderApp,
@@ -340,7 +341,7 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
       const look = () => focused.push(document.activeElement === nextButton());
       Given('{int} people are ticked', (_, count: number) => storeTicked(TEAM.slice(0, count)));
       When(
-        `I open the app, go back from the shows, or choose "Change who's in" on a result`,
+        'I open the app, go back from the shows, or go on to the next job from a result',
         async () => {
           renderApp({ scenarios: [fakeScenario()] });
           look();
@@ -350,7 +351,7 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
           await moveOnToShows();
           await choose('Start Fake Show');
           await resultHeading();
-          await choose("Change who's in");
+          await nextJob();
           look();
         },
       );

@@ -55,7 +55,7 @@ Feature: Setting up a pick
 
     Scenario: Arriving at Who's in, Enter goes on
       Given 3 people are ticked
-      When I open the app, go back from the shows, or choose "Change who's in" on a result
+      When I open the app, go back from the shows, or go on to the next job from a result
       Then the main button has the keyboard focus each time, so Enter moves on to the shows
 
     Scenario: Ready says how many are in the running

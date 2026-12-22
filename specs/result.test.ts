@@ -3,12 +3,13 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { expect, vi } from 'vitest';
 import {
   choose,
+  nextJob,
   quoted,
   resultHeading,
   startShow,
+  storedSettings,
   storeSettings,
   stubDraws,
-  tickBox,
   tickedNames,
 } from './support/app';
 import { fakeAudio, type FakeAudio } from './support/audio';
@@ -141,7 +142,7 @@ describeSpec(await loadFeature('./result.feature'), ({ Rule }) => {
         expect(audio.started).toBeGreaterThan(0);
       });
       And('it stops when I leave the result', async () => {
-        await choose("Change who's in");
+        await nextJob();
         expect(audio.closed).toBe(1);
       });
     });
@@ -171,56 +172,45 @@ describeSpec(await loadFeature('./result.feature'), ({ Rule }) => {
       });
     });
 
-    RuleScenario('Run again without the unlucky person', ({ Given, And, When, Then }) => {
-      const scenario = fakeScenario();
+    RuleScenario('The next job is for everyone but the winner', ({ Given, And, When, Then }) => {
+      let names: string[] = [];
+      Given('{any} are ticked', (_, ticked: string) => {
+        names = quoted(ticked);
+        storeSettings({ prize: 'taking the notes' });
+      });
+      And('the result says "Lucky you, {any} 🎉"', (_, name: string) =>
+        resultFor(names, name, fakeScenario()),
+      );
+      When('I choose {string}', (_, button: string) => choose(button));
+      Then("I'm on the who's-in step, with {any} ticked", (_, ticked: string) => {
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("Who's in today?");
+        expect(tickedNames()).toEqual(quoted(ticked));
+      });
+      And("the last job's prize is gone", () => {
+        expect(storedSettings()).toMatchObject({ prize: '' });
+      });
+    });
+
+    RuleScenario('Two people both stay in for the next job', ({ Given, And, When, Then }) => {
       let names: string[] = [];
       Given('{any} are ticked', (_, ticked: string) => {
         names = quoted(ticked);
       });
       And('the result says "Lucky you, {any} 🎉"', (_, name: string) =>
-        resultFor(names, name, scenario),
+        resultFor(names, name, fakeScenario()),
       );
       When('I choose {string}', (_, button: string) => choose(button));
-      Then('{string} is unticked in the people list', async (_, name: string) => {
-        await waitFor(() => expect(scenario.runs).toHaveLength(2));
-        await resultHeading();
-        await choose("Change who's in");
-        expect(tickBox(name)).not.toBeChecked();
-      });
-      And('a new show starts with {any}', (_, ticked: string) => {
-        expect(scenario.runs[1]!.names).toEqual(quoted(ticked));
+      Then("I'm on the who's-in step, with {any} ticked", (_, ticked: string) => {
         expect(tickedNames()).toEqual(quoted(ticked));
       });
     });
 
-    RuleScenario(
-      'Run again without Ben is disabled when the scenario needs more people',
-      ({ Given, And, Then }) => {
-        const scenario = fakeScenario({ name: 'Hot Potato', people: { min: 3, max: 6 } });
-        Given('a scenario that needs at least {int} people', () => undefined);
-        And('the result for {any} says "Lucky you, {any} 🎉"', (_, ticked: string, name: string) =>
-          resultFor(quoted(ticked), name, scenario),
-        );
-        Then('{string} is disabled', async (_, button: string) => {
-          const control = screen.getByRole('button', { name: button });
-          expect(control).toHaveAttribute('aria-disabled', 'true');
-          await choose(button);
-          expect(scenario.runs).toHaveLength(1);
-        });
-        And("I'm told the scenario needs at least {int} people", (_, count: number) => {
-          expect(
-            screen.getByRole('button', { name: 'Run again without Ben' }),
-          ).toHaveAccessibleDescription(`Hot Potato needs at least ${count} people.`);
-        });
-      },
-    );
-
-    RuleScenario("Change who's in", ({ Given, When, Then }) => {
+    RuleScenario('A different show for the same people', ({ Given, When, Then }) => {
       Given('the result is showing', () => resultFor(ANNA_BEN_CARLA, 'Carla', fakeScenario()));
       When('I choose {string}', (_, button: string) => choose(button));
-      Then("I'm on the who's-in step with the same people ticked", () => {
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("Who's in today?");
-        expect(tickedNames()).toEqual(ANNA_BEN_CARLA);
+      Then("I'm picking a show, with the same people in", () => {
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pick a show');
+        for (const name of ANNA_BEN_CARLA) expect(screen.getByText(name)).toBeInTheDocument();
       });
     });
   });

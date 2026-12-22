@@ -203,13 +203,6 @@
   background-color: var(--color-ground);
 }
 
-.reason {
-  position: relative;
-  margin: -1.5rem 0 0;
-  color: var(--color-tomato-text);
-  font-weight: 700;
-}
-
 /* On a short window, as at 800 by 600, everything a size down, so the buttons stay in view. */
 @media (height < 42rem) {
   .result {
@@ -234,10 +227,6 @@
 
   .ribbon {
     font-size: var(--size-card-title);
-  }
-
-  .reason {
-    margin-top: -0.75rem;
   }
 }
 
@@ -274,8 +263,7 @@
     animation: unfurl 0.5s ease-out var(--at) both;
   }
 
-  .actions > *,
-  .reason {
+  .actions > * {
     animation: rise 0.4s ease-out var(--at) both;
   }
 

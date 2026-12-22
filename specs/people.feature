@@ -99,6 +99,23 @@ Feature: The people list
       When I untick everyone
       Then nobody is ticked
 
+  Rule: Whoever won sits out the rest of the day
+
+    Scenario: A winner is out for today, and back in tomorrow
+      Given "Anna", "Ben" and "Carla" are ticked, and "Ben" won today's first job
+      When I go on to the next job
+      Then "Ben" is unticked
+      When I reload the page
+      Then "Ben" is still unticked
+      When I open the app the next day
+      Then "Ben" is ticked
+
+    Scenario: Ticking a winner brings them back
+      Given "Anna", "Ben" and "Carla" are ticked, and "Ben" won today's first job
+      When I go on to the next job
+      And I tick "Ben"
+      Then "Ben" is ticked, as if they had never won
+
   Rule: Removing someone is a separate step
 
     Scenario: Ticking never removes anyone

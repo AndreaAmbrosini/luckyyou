@@ -3,7 +3,7 @@ import { catalogue } from './catalogue/catalogue';
 import { useLooks, type DealFrom, type ThemeChoice } from './line-up/looks';
 import { usePeople } from './people/people';
 import { drawShow, newSeed, pickUnlucky } from './pick/pick';
-import type { ChosenLook, Scenario } from './scenario-kit/contract';
+import { HEAD_COUNT, type ChosenLook, type Scenario } from './scenario-kit/contract';
 import { Header } from './screens/Header';
 import layout from './screens/layout.module.css';
 import { LineUp } from './screens/LineUp';
@@ -15,8 +15,16 @@ import { musicLevel, useSettings } from './settings/settings';
 
 type Looks = ReadonlyMap<string, ChosenLook>;
 
+/** What a show starts with, besides who is in it. */
+interface Start {
+  looks?: Looks;
+  theme?: string;
+  opening?: Run['opening'];
+}
+
 type Screen =
-  | { name: 'whos-in' }
+  /** `nextJob`: straight from a result, so the prize is asked for afresh. */
+  | { name: 'whos-in'; nextJob?: boolean }
   | { name: 'shows' }
   | {
       name: 'line-up';
@@ -31,9 +39,11 @@ type Screen =
 
 export interface AppProps {
   scenarios?: readonly Scenario[];
+  /** Whether a show opens behind the curtain; tests leave it out. */
+  curtain?: boolean;
 }
 
-export default function App({ scenarios = catalogue }: AppProps) {
+export default function App({ scenarios = catalogue, curtain = true }: AppProps) {
   const people = usePeople();
   const [settings, changeSettings] = useSettings();
   const [screen, setScreen] = useState<Screen>({ name: 'whos-in' });
@@ -72,7 +82,11 @@ export default function App({ scenarios = catalogue }: AppProps) {
   );
 
   /** Picks the unlucky person, then hands the show the window (decision 0005). */
-  function start(scenario: Scenario, names: readonly string[], looks?: Looks, theme?: string) {
+  function start(
+    scenario: Scenario,
+    names: readonly string[],
+    { looks, theme, opening }: Start = {},
+  ) {
     setScreen({
       name: 'show',
       run: {
@@ -89,6 +103,8 @@ export default function App({ scenarios = catalogue }: AppProps) {
         looks,
         theme,
         seed: newSeed(),
+        prize: settings.prize.trim(),
+        opening: curtain ? opening : undefined,
         muted: settings.muted,
         music: musicLevel(settings),
       },
@@ -109,13 +125,17 @@ export default function App({ scenarios = catalogue }: AppProps) {
         dealFrom: looks.openDealFrom(scenario),
       });
     } else {
-      start(scenario, ticked);
+      start(scenario, ticked, { opening: 'curtain' });
     }
   }
 
   /** Skips a show's Line-up: everyone in their kept look, on the kept theme or one drawn afresh. */
-  function startWithLastLineUp(scenario: Scenario) {
-    start(scenario, ticked, looks.open(scenario, ticked), looks.openTheme(scenario)?.name);
+  function startWithLastLineUp(scenario: Scenario, opening: Run['opening']) {
+    start(scenario, ticked, {
+      looks: looks.open(scenario, ticked),
+      theme: looks.openTheme(scenario)?.name,
+      opening,
+    });
   }
 
   /**
@@ -126,8 +146,8 @@ export default function App({ scenarios = catalogue }: AppProps) {
   function startSurprise() {
     const scenario = drawShow(runnable, settings.lastScenario);
     changeSettings({ surprise: true });
-    if (scenario.lineUp) startWithLastLineUp(scenario);
-    else start(scenario, ticked);
+    if (scenario.lineUp) startWithLastLineUp(scenario, 'surprise');
+    else start(scenario, ticked, { opening: 'surprise' });
   }
 
   if (screen.name === 'show') {
@@ -152,14 +172,14 @@ export default function App({ scenarios = catalogue }: AppProps) {
     return (
       <Result
         run={run}
-        onRunAgain={() => start(run.scenario, run.names, run.looks, run.theme)}
-        onRunWithout={() => {
-          people.untick(run.unlucky);
-          const names = run.names.filter((name) => name !== run.unlucky);
-          const left = run.looks && withoutLooks(run.looks, run.unlucky);
-          start(run.scenario, names, left, run.theme);
+        onRunAgain={() => start(run.scenario, run.names, { looks: run.looks, theme: run.theme })}
+        onNextJob={() => {
+          // Two can't lose one and still have a pick.
+          if (run.names.length > HEAD_COUNT.min) people.won(run.unlucky);
+          changeSettings({ prize: '' });
+          setScreen({ name: 'whos-in', nextJob: true });
         }}
-        onChangeWhosIn={() => setScreen({ name: 'whos-in' })}
+        onDifferentShow={() => setScreen({ name: 'shows' })}
       />
     );
   }
@@ -180,7 +200,13 @@ export default function App({ scenarios = catalogue }: AppProps) {
         onMusicChange={changeSettings}
       />
       {screen.name === 'whos-in' ? (
-        <WhosIn people={people} onNext={() => setScreen({ name: 'shows' })} />
+        <WhosIn
+          people={people}
+          prize={settings.prize}
+          onPrizeChange={(prize) => changeSettings({ prize })}
+          nextJob={screen.nextJob ?? false}
+          onNext={() => setScreen({ name: 'shows' })}
+        />
       ) : screen.name === 'line-up' ? (
         <LineUp
           lineUp={photoLineUp!}
@@ -203,7 +229,13 @@ export default function App({ scenarios = catalogue }: AppProps) {
             setScreen({ ...screen, looks: next, pinned });
           }}
           onBack={() => setScreen({ name: 'shows' })}
-          onStart={() => start(screen.scenario, ticked, screen.looks, screen.theme?.name)}
+          onStart={() =>
+            start(screen.scenario, ticked, {
+              looks: screen.looks,
+              theme: screen.theme?.name,
+              opening: 'curtain',
+            })
+          }
         />
       ) : (
         <PickAShow
@@ -223,7 +255,7 @@ export default function App({ scenarios = catalogue }: AppProps) {
           onStartSurprise={startSurprise}
           onStartWithLastLineUp={(scenario) => {
             changeSettings({ surprise: false });
-            startWithLastLineUp(scenario);
+            startWithLastLineUp(scenario, 'curtain');
           }}
         />
       )}
@@ -233,9 +265,3 @@ export default function App({ scenarios = catalogue }: AppProps) {
 
 /** Each step's index in the header's steps. */
 const STEP = { 'whos-in': 0, shows: 1, 'line-up': 2 } as const;
-
-function withoutLooks(looks: Looks, name: string): Looks {
-  const left = new Map(looks);
-  left.delete(name);
-  return left;
-}

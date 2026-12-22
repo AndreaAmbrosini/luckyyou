@@ -20,8 +20,18 @@ import styles from './WhosIn.module.css';
 // One empty list, so clearing what's already clear changes nothing.
 const NONE: readonly string[] = [];
 
+export interface WhosInProps {
+  people: People;
+  /** The job today's pick is for, as typed; empty when nobody said. */
+  prize: string;
+  onPrizeChange(prize: string): void;
+  /** Straight from a result, for the next job: the prize is asked for first. */
+  nextJob: boolean;
+  onNext(): void;
+}
+
 /** Step 1: who is on the team, and who is in today's pick. */
-export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
+export function WhosIn({ people, onNext }: WhosInProps) {
   const { list } = people;
   const [draft, setDraft] = useState('');
   const [refusal, setRefusal] = useState<string | null>(null);

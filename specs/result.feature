@@ -46,20 +46,20 @@ Feature: The result screen
       When I choose "Run again"
       Then a new show starts with the same people and scenario
 
-    Scenario: Run again without the unlucky person
+    Scenario: The next job is for everyone but the winner
       Given "Anna", "Ben" and "Carla" are ticked
       And the result says "Lucky you, Ben 🎉"
-      When I choose "Run again without Ben"
-      Then "Ben" is unticked in the people list
-      And a new show starts with "Anna" and "Carla"
+      When I choose "Next job, without Ben"
+      Then I'm on the who's-in step, with "Anna" and "Carla" ticked
+      And the last job's prize is gone
 
-    Scenario: Run again without Ben is disabled when the scenario needs more people
-      Given a scenario that needs at least 3 people
-      And the result for "Anna", "Ben" and "Carla" says "Lucky you, Ben 🎉"
-      Then "Run again without Ben" is disabled
-      And I'm told the scenario needs at least 3 people
+    Scenario: Two people both stay in for the next job
+      Given "Anna" and "Ben" are ticked
+      And the result says "Lucky you, Ben 🎉"
+      When I choose "Next job"
+      Then I'm on the who's-in step, with "Anna" and "Ben" ticked
 
-    Scenario: Change who's in
+    Scenario: A different show for the same people
       Given the result is showing
-      When I choose "Change who's in"
-      Then I'm on the who's-in step with the same people ticked
+      When I choose "Different show"
+      Then I'm picking a show, with the same people in

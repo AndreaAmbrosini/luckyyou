@@ -1,0 +1,41 @@
+/* White eyes for a dark place, such as an ink circle, a curtain's gap or the ground. */
+.eyes {
+  display: block;
+  overflow: visible;
+}
+
+.white {
+  fill: var(--color-paper);
+}
+
+.pupil {
+  fill: var(--color-ink);
+  translate: calc(var(--look-x, 0) * 3px) calc(var(--look-y, 0) * 5px);
+  transition: translate 0.25s ease-out;
+}
+
+.lid {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+/* A slow blink now and then, each pair in its own time. */
+@media (prefers-reduced-motion: no-preference) {
+  .open {
+    animation: blink 5.5s var(--blink) infinite;
+  }
+}
+
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  97% {
+    transform: scaleY(0.08);
+  }
+}
