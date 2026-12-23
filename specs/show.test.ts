@@ -8,6 +8,7 @@ import {
   currentUser,
   fakeFullscreen,
   mainButton,
+  mascot,
   moveOnToShows,
   pickShow,
   renderApp,
@@ -74,7 +75,7 @@ const sign = () => {
   const up = faces.find((face) => getComputedStyle(face).visibility !== 'hidden')!;
   return [...up.children].map((line) => line.textContent);
 };
-const eyes = () => curtain()!.querySelectorAll('svg[data-mood]');
+const eyes = () => curtain()!.querySelectorAll('svg[data-mood]:not([data-mascot])');
 const announced = () => within(curtain()!).getByRole('status').textContent;
 
 /**
@@ -176,6 +177,56 @@ describeSpec(await loadFeature('./show.feature'), ({ Rule }) => {
       });
       When('{number} more seconds have passed', (_, seconds: number) => pass(seconds));
       Then('the show starts as the curtain parts', () => expectParting(drawn()));
+    });
+
+    RuleScenario("The mascot is the sign's counterweight", ({ Given, When, Then }) => {
+      let show: FakeScenario;
+      Given('a show that makes the mascot sheepish', () => {
+        show = fakeScenario({ mascot: 'sheepish', play: endlessShow().scenario.play });
+      });
+      When('I start the show', () => closeCurtain([show]));
+      Then('the mascot hangs beside the sign, alarmed to be hoisted, then sheepish', async () => {
+        await pass(0.5);
+        expect(mascot().mood).toBe('alarmed');
+        await pass(1);
+        expect(mascot().mood).toBe('sheepish');
+        expect(curtain()).toContainElement(mascot().drawing as SVGElement);
+        expect(mascot().drawing.closest('[aria-hidden="true"]')).not.toBeNull();
+      });
+      When('the curtain parts', () => pass(1.1));
+      Then('it drops, glad', () => {
+        expectParting(show);
+        expect(mascot().mood).toBe('glad');
+      });
+    });
+
+    RuleScenario('A click on the mascot skips to the opening too', ({ Given, When, Then, And }) => {
+      const { scenario } = endlessShow();
+      Given('the curtain is closed', () => closeCurtain([scenario]));
+      When('I click the mascot', async () => {
+        await pass(1);
+        fireEvent.click(mascot().drawing);
+        await pass(0.1);
+      });
+      Then('the show starts as the curtain parts', () => expectParting(scenario));
+      And('the mascot drops, dizzy', () => expect(mascot().mood).toBe('dizzy'));
+    });
+
+    RuleScenario("The mascot can't look until the surprise is out", ({ Given, When, Then }) => {
+      let shows: FakeScenario[];
+      Given('{int} shows that make the mascot proud', () => {
+        const { play } = endlessShow().scenario;
+        shows = ['Alpha', 'Beta'].map((name) => fakeScenario({ name, mascot: 'proud', play }));
+      });
+      When('I start Surprise me', () => closeCurtain(shows, { surprise: true }));
+      Then('the mascot is peeking until the sign names the show, then proud', async () => {
+        await pass(1.6);
+        expect(sign()[0]).toBe('?');
+        expect(mascot().mood).toBe('peeking');
+        await pass(0.6);
+        expect(sign()[0]).not.toBe('?');
+        expect(mascot().mood).toBe('proud');
+      });
     });
 
     RuleScenario('The dry line is never the same twice in a row', ({ When, Then }) => {
