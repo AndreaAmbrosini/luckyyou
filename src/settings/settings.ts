@@ -13,17 +13,12 @@ export interface Settings {
   readonly lastScenario: string | null;
   /** The last show started from Pick a show was a surprise, so Surprise me is chosen again. */
   readonly surprise: boolean;
-  /** The job the pick is for, as typed; empty when nobody said. */
-  readonly prize: string;
 }
-
-/** How long a prize can be, in characters: one line on the award (decision 0027). */
-export const PRIZE_MAX = 40;
 
 /** The stored settings, with a default for anything missing or damaged. */
 export function loadSettings(): Settings {
   const stored = readJson(SETTINGS_KEY);
-  const { muted, music, musicVolume, lastScenario, surprise, prize } = (
+  const { muted, music, musicVolume, lastScenario, surprise } = (
     typeof stored === 'object' && stored !== null ? stored : {}
   ) as {
     muted?: unknown;
@@ -31,7 +26,6 @@ export function loadSettings(): Settings {
     musicVolume?: unknown;
     lastScenario?: unknown;
     surprise?: unknown;
-    prize?: unknown;
   };
   return {
     muted: muted === true,
@@ -39,7 +33,6 @@ export function loadSettings(): Settings {
     musicVolume: isVolume(musicVolume) ? musicVolume : 70,
     lastScenario: typeof lastScenario === 'string' ? lastScenario : null,
     surprise: surprise === true,
-    prize: typeof prize === 'string' ? prize.slice(0, PRIZE_MAX) : '',
   };
 }
 

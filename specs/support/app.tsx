@@ -67,10 +67,6 @@ export function storeSettings(settings: unknown): void {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 
-export function storedSettings(): unknown {
-  return JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null');
-}
-
 /** Names in quotes, in order: `"Anna", "Ben" and "Carla"` → Anna, Ben, Carla. */
 export function quoted(text: string): string[] {
   return [...text.matchAll(/"([^"]*)"/g)].map(([, name]) => name!);

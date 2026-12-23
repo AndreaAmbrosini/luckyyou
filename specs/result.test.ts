@@ -7,7 +7,6 @@ import {
   quoted,
   resultHeading,
   startShow,
-  storedSettings,
   storeSettings,
   stubDraws,
   tickedNames,
@@ -176,7 +175,6 @@ describeSpec(await loadFeature('./result.feature'), ({ Rule }) => {
       let names: string[] = [];
       Given('{any} are ticked', (_, ticked: string) => {
         names = quoted(ticked);
-        storeSettings({ prize: 'taking the notes' });
       });
       And('the result says "Lucky you, {any} 🎉"', (_, name: string) =>
         resultFor(names, name, fakeScenario()),
@@ -185,9 +183,6 @@ describeSpec(await loadFeature('./result.feature'), ({ Rule }) => {
       Then("I'm on the who's-in step, with {any} ticked", (_, ticked: string) => {
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("Who's in today?");
         expect(tickedNames()).toEqual(quoted(ticked));
-      });
-      And("the last job's prize is gone", () => {
-        expect(storedSettings()).toMatchObject({ prize: '' });
       });
     });
 

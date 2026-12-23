@@ -51,7 +51,6 @@ Feature: The result screen
       And the result says "Lucky you, Ben 🎉"
       When I choose "Next job, without Ben"
       Then I'm on the who's-in step, with "Anna" and "Carla" ticked
-      And the last job's prize is gone
 
     Scenario: Two people both stay in for the next job
       Given "Anna" and "Ben" are ticked
