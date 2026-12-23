@@ -154,6 +154,17 @@ export async function pickShow(name: string): Promise<void> {
   await user.click(mainButton());
 }
 
+/** The mascot, before the show, on the curtain or on the result. */
+export function mascot() {
+  const drawing = document.querySelector<SVGElement>('[data-mascot]')!;
+  return {
+    mood: drawing.dataset.mood,
+    big: drawing.closest<HTMLElement>('[data-big]')?.dataset.big === 'true',
+    /** What takes a click: the drawing, not the empty corners round it. */
+    drawing: drawing.querySelector(':scope > g')!,
+  };
+}
+
 /** The names of the show cards on the "Pick a show" step, in order; Surprise me isn't a show. */
 export function pickerNames(): string[] {
   return within(screen.getByRole('list', { name: 'Shows' }))

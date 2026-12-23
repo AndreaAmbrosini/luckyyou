@@ -3,6 +3,7 @@ import type { LineUp, Scenario } from '../scenario-kit/contract';
 import { Button } from '../ui/Button';
 import { ArrowRightIcon, CheckIcon, PlayIcon } from '../ui/icons';
 import { Bar } from './Bar';
+import { useMascot } from './MascotStage';
 import { PartingCurtain, SurpriseStill } from './SurpriseStill';
 import layout from './layout.module.css';
 import styles from './PickAShow.module.css';
@@ -50,6 +51,8 @@ export function PickAShow(props: PickAShowProps) {
   const runnable = scenarios.filter(canRun);
   const last = runnable.find(({ id }) => id === lastScenario);
   const pool = last && runnable.length > 1 ? runnable.length - 1 : runnable.length;
+
+  useMascot(surprise ? 'peeking' : chosen ? (chosen.mascot ?? 'curious') : 'sheepish');
 
   /** What the main button does: starts the chosen show or a surprise, or opens a Line-up. */
   function go() {

@@ -27,6 +27,24 @@ Feature: The show
       When 0.9 more seconds have passed
       Then the show starts as the curtain parts
 
+    Scenario: The mascot is the sign's counterweight
+      Given a show that makes the mascot sheepish
+      When I start the show
+      Then the mascot hangs beside the sign, alarmed to be hoisted, then sheepish
+      When the curtain parts
+      Then it drops, glad
+
+    Scenario: A click on the mascot skips to the opening too
+      Given the curtain is closed
+      When I click the mascot
+      Then the show starts as the curtain parts
+      And the mascot drops, dizzy
+
+    Scenario: The mascot can't look until the surprise is out
+      Given 2 shows that make the mascot proud
+      When I start Surprise me
+      Then the mascot is peeking until the sign names the show, then proud
+
     Scenario: The dry line is never the same twice in a row
       When I start the show 12 times
       Then no curtain has the line of the one before

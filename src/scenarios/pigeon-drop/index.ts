@@ -13,5 +13,6 @@ export default defineScenario({
   description: 'Whoever the pigeon hits gets the job.',
   still,
   people: { min: 2, max: 12 },
+  mascot: 'curious',
   play: playPigeonDrop,
 });

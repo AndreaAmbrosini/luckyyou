@@ -29,6 +29,7 @@ import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, CrossIcon, DieIcon, PinIcon }
 import { Bar } from './Bar';
 import layout from './layout.module.css';
 import styles from './LineUp.module.css';
+import { useMascot } from './MascotStage';
 
 export interface LineUpProps {
   lineUp: LineUpOf;
@@ -89,6 +90,8 @@ export function LineUp({
     round: 0,
     who: [],
   });
+
+  useMascot('curious');
 
   // Enter starts the show with everyone's looks as they are.
   useEffect(() => start.current?.focus(), []);

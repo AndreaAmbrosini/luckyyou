@@ -10,6 +10,7 @@ import {
   currentUser,
   fakeFullscreen,
   mainButton,
+  mascot,
   moveOnToShows,
   nextJob,
   quoted,
@@ -22,6 +23,7 @@ import {
   stubDraws,
   TEAM,
   tickedNames,
+  toggle,
 } from './support/app';
 import { looksKey, themeKey } from '../src/line-up/looks';
 import type { LineUp } from '../src/scenario-kit/contract';
@@ -251,11 +253,11 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
         Then('the header and the bottom bar are one row each', () => {
           for (const { header, bar } of seen) {
             expect(header).toBe('tight logo chosen done later');
-            expect(bar).toBe('say back');
+            expect(bar).toBe('mascot say back');
           }
         });
         And(
-          'short of room, the logo goes down to its star, a done step to its check, a step to come to its number, a status away and the way back to its arrow',
+          'short of room, the logo goes down to its star, a done step to its check, a step to come to its number, the mascot and a status away and the way back to its arrow',
           () => {
             const [whosIn, shows, lineUp] = seen;
             expect(seen.map(({ word }) => word)).toEqual([true, true, true]);
@@ -349,6 +351,133 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
         expect(css('../src/screens/WhosIn.module.css')).toMatch(
           /@media \(height < 46rem\) \{\s+\.tile,\s+\.add \{\s+min-height: 5\.25rem/,
         );
+      });
+    });
+  });
+
+  Rule('The mascot hosts every step before the show', ({ RuleScenario, RuleScenarioOutline }) => {
+    /** It is `mood`, soon: a reaction lasts a second or so. */
+    const becomes = (mood: string) =>
+      waitFor(() => expect(mascot().mood).toBe(mood), { timeout: 4000 });
+
+    RuleScenario('A first visit has it big, reading along', ({ Given, When, Then, And }) => {
+      Given('a first visit', () => void renderApp());
+      Then('the mascot is big and curious', () => {
+        expect(mascot()).toMatchObject({ big: true, mood: 'curious' });
+      });
+      When('I type {string}', async (_, names: string) => {
+        // jsdom has no layout: the field is up and to the left of the mascot.
+        vi.spyOn(HTMLInputElement.prototype, 'getBoundingClientRect').mockReturnValue(
+          new DOMRect(-600, -300, 400, 20),
+        );
+        await currentUser().type(addField(), names);
+      });
+      Then('it looks at what I type', () =>
+        waitFor(() => {
+          const { style } = mascot().drawing.closest<HTMLElement>('[data-eyes]')!;
+          expect(Number(style.getPropertyValue('--look-x'))).toBeLessThan(0);
+          expect(Number(style.getPropertyValue('--look-y'))).toBeLessThan(0);
+        }),
+      );
+      When('I press Enter', () => currentUser().keyboard('{Enter}'));
+      Then('it is glad, and no longer big', () => {
+        expect(mascot()).toMatchObject({ big: false, mood: 'glad' });
+      });
+      And('a moment later it is proud', () => becomes('proud'));
+    });
+
+    RuleScenarioOutline(
+      'It minds how many are in: <ticked> ticked',
+      ({ Given, Then }, { ticked, mood }) => {
+        Given('<ticked> of 14 people are ticked', () => {
+          storeTicked(TEAM.slice(0, Number(ticked)), TEAM.slice(Number(ticked)));
+          renderApp();
+        });
+        Then('the mascot is <mood>', () => expect(mascot().mood).toBe(mood));
+      },
+    );
+
+    RuleScenario('The first tick wakes it with a start', ({ Given, When, Then }) => {
+      Given('nobody is ticked', () => {
+        storeTicked([], ['Anna', 'Ben']);
+        renderApp();
+      });
+      When('I tick {string}', (_, name: string) => toggle(name));
+      Then('the mascot is alarmed, then sheepish', async () => {
+        expect(mascot().mood).toBe('alarmed');
+        await becomes('sheepish');
+      });
+    });
+
+    RuleScenario('Removing people alarms it', ({ Given, When, Then }) => {
+      Given('{int} people are ticked', (_, count: number) => {
+        storeTicked(TEAM.slice(0, count));
+        renderApp();
+      });
+      When('I press "Remove people"', () => choose('Remove people'));
+      Then('the mascot is alarmed', () => expect(mascot().mood).toBe('alarmed'));
+      When('I press "Done"', () => choose('Done'));
+      Then('the mascot is proud', () => expect(mascot().mood).toBe('proud'));
+    });
+
+    RuleScenario('It takes the chosen show to heart', ({ Given, When, Then }) => {
+      const moods: (string | undefined)[] = [];
+      Given('"Shark Bait" alarms the mascot, and "Hot Potato" doesn\'t say', () => {
+        storeTicked(['Anna', 'Ben']);
+        renderApp({
+          scenarios: [
+            fakeScenario({ name: 'Hot Potato' }),
+            fakeScenario({ name: 'Shark Bait', mascot: 'alarmed' }),
+          ],
+        });
+      });
+      When(
+        'I move on to the shows, and choose {string}, {string} and {string}',
+        async (_: unknown, ...shows: string[]) => {
+          await moveOnToShows();
+          for (const show of shows) {
+            await currentUser().click(showCard(show));
+            moods.push(mascot().mood);
+          }
+        },
+      );
+      Then('it is alarmed, then curious, then peeking between its ribbons', () => {
+        expect(moods).toEqual(['alarmed', 'curious', 'peeking']);
+      });
+    });
+
+    RuleScenario('A click makes it dizzy for a moment', ({ Given, When, Then, And }) => {
+      Given('a first visit', () => void renderApp());
+      When('I click the mascot', () => currentUser().click(mascot().drawing));
+      Then('it is dizzy, then curious again', async () => {
+        expect(mascot().mood).toBe('dizzy');
+        await becomes('curious');
+      });
+      And('the add field still has the keyboard focus', () => {
+        expect(addField()).toHaveFocus();
+      });
+    });
+
+    RuleScenario('It is only a decoration', ({ Given, Then, And }) => {
+      // jsdom has no layout: e2e/mascot.spec.ts measures it in real windows.
+      const stage = () => mascot().drawing.closest<HTMLElement>('[data-big]')!;
+      Given("any window from a phone's to 1920 by 1080, and a team of 1 to 18", () => {
+        storeTicked(TEAM);
+        renderApp();
+      });
+      Then('the mascot covers no control and no word', () => {
+        expect(getComputedStyle(stage()).pointerEvents).toBe('none');
+      });
+      And('where the bar has no room for it, it is gone', () => {
+        expect(getComputedStyle(stage()).visibility).toBe('visible');
+        cleanup();
+        shortOfRoom({ header: 'tight', bar: 'mascot' });
+        renderApp();
+        expect(getComputedStyle(stage()).visibility).toBe('hidden');
+      });
+      And('screen readers pass over it, and it takes no focus', () => {
+        expect(stage()).toHaveAttribute('aria-hidden', 'true');
+        expect(stage().querySelector('button, a, input, [tabindex]')).toBeNull();
       });
     });
   });

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { randomIndex } from '../pick/pick';
 import { readJson, writeJson } from '../storage';
+import type { ShowMood } from '../scenario-kit/contract';
 import { Eyes } from '../ui/Eyes';
+import { Mascot, type MascotMood } from '../ui/Mascot';
 import { useFitText } from '../ui/useFitText';
 import styles from './Curtain.module.css';
 import { rollDrums, type DrumRoll } from './curtainSound';
@@ -25,6 +27,8 @@ const STILL_TIMES = {
   curtain: { named: 300, starts: 1600 },
   surprise: { named: 600, starts: 1600 },
 } as const;
+/** How long the mascot, hoisted up as the sign comes down, takes to get over it. */
+const HOISTED_MS = 1150;
 /** When the drums come in. */
 const DRUMS_MS = 100;
 /** How far ahead of the show the curtain starts to part. */
@@ -92,6 +96,8 @@ const prefersReducedMotion = () =>
 export interface CurtainProps {
   /** The show's name. */
   show: string;
+  /** What the mascot feels about it. */
+  mood?: ShowMood;
   /** How many people are in the pick. */
   count: number;
   /** A surprise's sign says "?" until the last moment. */
@@ -102,11 +108,19 @@ export interface CurtainProps {
   onPhase(next: CurtainPhase): void;
 }
 
-/** The curtain a show opens behind, with a sign that names it. */
-export function Curtain({ show, count, opening, muted, phase, onPhase }: CurtainProps) {
-  const [times] = useState(() => (prefersReducedMotion() ? STILL_TIMES : TIMES)[opening]);
+/**
+ * The curtain a show opens behind, with a sign that names it. The mascot hangs
+ * on the sign's rope as its counterweight: the sign's coming down hoists it,
+ * and its drop whips the sign up and the curtain open.
+ */
+export function Curtain(props: CurtainProps) {
+  const { show, mood = 'curious', count, opening, muted, phase, onPhase } = props;
+  const [still] = useState(prefersReducedMotion);
+  const times = (still ? STILL_TIMES : TIMES)[opening];
   const [line] = useState(drawLine);
   const [named, setNamed] = useState(false);
+  const [hoisted, setHoisted] = useState(still);
+  const [dizzy, setDizzy] = useState(false);
   const name = useFitText<HTMLParagraphElement>(show);
   const drums = useRef<number>(undefined);
   const roll = useRef<DrumRoll>(null);
@@ -120,6 +134,11 @@ export function Curtain({ show, count, opening, muted, phase, onPhase }: Curtain
     const timer = window.setTimeout(() => setNamed(true), times.named);
     return () => window.clearTimeout(timer);
   }, [times]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setHoisted(true), HOISTED_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (phase === 'gone') return;
@@ -150,6 +169,9 @@ export function Curtain({ show, count, opening, muted, phase, onPhase }: Curtain
   }, [closed]);
 
   const surprise = opening === 'surprise';
+  let feels: MascotMood = hoisted ? mood : 'alarmed';
+  if (surprise && !named) feels = 'peeking';
+  if (!closed) feels = dizzy ? 'dizzy' : 'glad';
   const dryLine = <p className={styles.line}>{LINES[line]!(count)}</p>;
 
   return (
@@ -198,6 +220,16 @@ export function Curtain({ show, count, opening, muted, phase, onPhase }: Curtain
             </svg>
           </div>
         ))}
+
+        <div className={styles.weight}>
+          <div className={styles.dangle}>
+            <span className={styles.rope} />
+            {/* A click on it skips the curtain too, as anywhere. */}
+            <div onClick={() => setDizzy(true)}>
+              <Mascot className={styles.mascot} mood={feels} />
+            </div>
+          </div>
+        </div>
 
         <div className={styles.sign}>
           <div className={styles.swing}>

@@ -161,6 +161,7 @@ export function ShowScreen({ run, onFinish, onCancel, music, onMusicChange }: Sh
       {run.opening && curtain !== 'gone' && (
         <Curtain
           show={run.scenario.name}
+          mood={run.scenario.mascot}
           count={run.names.length}
           opening={run.opening}
           muted={run.muted}

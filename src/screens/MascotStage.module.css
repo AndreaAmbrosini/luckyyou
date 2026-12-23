@@ -1,0 +1,89 @@
+/*
+ * It stands in front of the bar's left end, its ribbons off the window's foot
+ * and its head just over the bar's top edge: no higher than the room every
+ * step leaves there, so it covers nothing. The bar's own things start after
+ * it (layout.module.css), which is also where it goes when there is no room.
+ */
+.stage {
+  /* Its drawing's height; the rest are shares of it. */
+  --tall: var(--mascot);
+
+  position: fixed;
+  bottom: calc(var(--tall) * -0.2);
+  left: calc(var(--side) - var(--tall) * 0.16);
+  height: var(--tall);
+  pointer-events: none;
+}
+
+/* On a first visit it stands on the bar under the field, as big as there is room, and looks up. */
+.stage[data-big='true'] {
+  --above: 22rem;
+  --tall: min((100dvh - var(--above) - var(--bar)) / 0.76, 34rem);
+  --look-x: -0.5;
+  --look-y: -0.9;
+
+  bottom: calc(var(--bar) - var(--tall) * 0.13);
+  left: calc(min(50%, var(--side) + 17rem) - var(--tall) * 0.46);
+}
+
+.body,
+.mascot {
+  height: 100%;
+}
+
+/* Its ribbons, thrown up, don't hold it up: glad, it lands on the bar's edge. */
+.stage[data-big='true'] .body:has([data-mood='glad']) {
+  transform: translateY(20%);
+}
+
+/* Only the drawing itself takes a click, not the empty corners round it. */
+.mascot > * {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* Out of the way, under the window's foot, while the bar is short of room (Bar.tsx). */
+:global([data-fold~='mascot']) ~ .stage[data-big='false'] {
+  visibility: hidden;
+  translate: 0 100%;
+}
+
+/* On a phone the first name takes that room. */
+@media (width < 40rem) {
+  .stage[data-big='true'] {
+    --above: 28rem;
+    --tall: min((100dvh - var(--above) - var(--bar)) / 0.76, 21rem);
+  }
+
+  main:has([data-tile]) ~ .stage[data-big='true'] {
+    visibility: hidden;
+    translate: 0 100%;
+  }
+}
+
+@media (height < 31rem) {
+  .stage[data-big='true'] {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .body {
+    transition: transform 0.3s ease-out;
+  }
+
+  .stage {
+    transition:
+      height 0.6s cubic-bezier(0.34, 1.25, 0.64, 1),
+      left 0.6s cubic-bezier(0.34, 1.25, 0.64, 1),
+      bottom 0.6s cubic-bezier(0.34, 1.25, 0.64, 1),
+      translate 0.5s cubic-bezier(0.34, 1.25, 0.64, 1),
+      visibility 0.5s;
+  }
+
+  @starting-style {
+    .stage {
+      translate: 0 100%;
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { compareNames, MAX_NAME_LENGTH, nameLength } from '../people/names';
-import { HEAD_COUNT, type Scenario } from '../scenario-kit/contract';
+import { HEAD_COUNT, SHOW_MOODS, type Scenario } from '../scenario-kit/contract';
 
 const MAX_DESCRIPTION_LENGTH = 90;
 const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -10,10 +10,8 @@ const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  */
 export function validateScenario(value: unknown, folder: string): string[] {
   if (typeof value !== 'object' || value === null) return ["it doesn't export a scenario"];
-  const { id, name, description, still, people, developmentOnly, lineUp, play } = value as Record<
-    string,
-    unknown
-  >;
+  const { id, name, description, still, people, mascot, developmentOnly, lineUp, play } =
+    value as Record<string, unknown>;
   const problems: string[] = [];
 
   if (typeof id !== 'string' || id === '') {
@@ -55,6 +53,10 @@ export function validateScenario(value: unknown, folder: string): string[] {
       problems.push(`its maximum of ${most} is above ${HEAD_COUNT.max} people`);
     }
     if (least > most) problems.push(`its minimum of ${least} is above its maximum of ${most}`);
+  }
+
+  if (mascot !== undefined && !(SHOW_MOODS as readonly unknown[]).includes(mascot)) {
+    problems.push(`its mascot's mood isn't one of ${SHOW_MOODS.join(', ')}`);
   }
 
   if (developmentOnly !== undefined && typeof developmentOnly !== 'boolean') {

@@ -1,3 +1,8 @@
+/* The tiles stop short of the mascot's head (MascotStage.module.css). */
+.main {
+  padding-bottom: max(1.125rem, var(--mascot) * 0.73 - var(--bar) + 0.75rem);
+}
+
 /* The team, straight on the ground. It scrolls, with room for the focus ring round its tiles. */
 .sheet {
   flex-grow: 1;

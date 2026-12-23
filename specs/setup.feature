@@ -25,7 +25,7 @@ Feature: Setting up a pick
     Scenario: The header and the bar keep to one row in a small window
       Given an 800 by 600 window, on Who's in, Pick a show with "The Race" chosen, or its Line-up
       Then the header and the bottom bar are one row each
-      And short of room, the logo goes down to its star, a done step to its check, a step to come to its number, a status away and the way back to its arrow
+      And short of room, the logo goes down to its star, a done step to its check, a step to come to its number, the mascot and a status away and the way back to its arrow
       And each still reads out in full
 
     # Decision 0024.
@@ -46,6 +46,59 @@ Feature: Setting up a pick
     Scenario: A full team fits without scrolling
       Given a 1280 by 720 window and 13 or 14 people
       Then every tile and the add field are in view
+
+  Rule: The mascot hosts every step before the show
+    It stands at the left end of the bar and never says a word.
+
+    Scenario: A first visit has it big, reading along
+      Given a first visit
+      Then the mascot is big and curious
+      When I type "Anna, Ben"
+      Then it looks at what I type
+      When I press Enter
+      Then it is glad, and no longer big
+      And a moment later it is proud
+
+    Scenario Outline: It minds how many are in: <ticked> ticked
+      Given <ticked> of 14 people are ticked
+      Then the mascot is <mood>
+
+      Examples:
+        | ticked | mood     |
+        | 0      | asleep   |
+        | 1      | sheepish |
+        | 2      | proud    |
+        | 12     | proud    |
+        | 13     | alarmed  |
+
+    Scenario: The first tick wakes it with a start
+      Given nobody is ticked
+      When I tick "Anna"
+      Then the mascot is alarmed, then sheepish
+
+    Scenario: Removing people alarms it
+      Given 8 people are ticked
+      When I press "Remove people"
+      Then the mascot is alarmed
+      When I press "Done"
+      Then the mascot is proud
+
+    Scenario: It takes the chosen show to heart
+      Given "Shark Bait" alarms the mascot, and "Hot Potato" doesn't say
+      When I move on to the shows, and choose "Shark Bait", "Hot Potato" and "Surprise me"
+      Then it is alarmed, then curious, then peeking between its ribbons
+
+    Scenario: A click makes it dizzy for a moment
+      Given a first visit
+      When I click the mascot
+      Then it is dizzy, then curious again
+      And the add field still has the keyboard focus
+
+    Scenario: It is only a decoration
+      Given any window from a phone's to 1920 by 1080, and a team of 1 to 18
+      Then the mascot covers no control and no word
+      And where the bar has no room for it, it is gone
+      And screen readers pass over it, and it takes no focus
 
   Rule: Moving on needs 2 to 12 ticked people
 

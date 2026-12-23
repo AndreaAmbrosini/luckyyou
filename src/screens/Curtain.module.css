@@ -147,6 +147,32 @@
   left: auto;
 }
 
+/*
+ * The mascot, on the other end of a rope: to the right, over the cloth, under
+ * the sign and clear of the gap. It looks at the sign.
+ */
+.weight {
+  --size: min(270 * var(--u), 42vw);
+  --outline: 8;
+  --look-x: -0.8;
+  --look-y: -0.6;
+
+  position: absolute;
+  top: calc(22dvh + 16.5rem);
+  left: calc(50% + min(455 * var(--u), 50vw - 0.51 * var(--size)) - 0.46 * var(--size));
+  height: var(--size);
+}
+
+.weight .rope {
+  bottom: 70%;
+  left: calc(46% - 0.4375rem);
+}
+
+.mascot {
+  position: relative;
+  height: var(--size);
+}
+
 /* Both faces share one cell, so the sign is the same size whichever is up. */
 .board {
   position: relative;
@@ -266,6 +292,23 @@
     .sign {
       translate: -50% -100dvh;
     }
+
+    .weight {
+      visibility: hidden;
+      translate: 0 100dvh;
+    }
+  }
+
+  /* Up as the sign comes down, both at once. Its rope waits for the cloth. */
+  .weight {
+    transition:
+      translate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1) 0.4s,
+      visibility 0s 0.4s;
+  }
+
+  .dangle {
+    transform-origin: 46% -30dvh;
+    animation: dangle 2.2s 0.5s both;
   }
 
   .swing {
@@ -305,10 +348,21 @@
     transform: perspective(50rem) rotateX(90deg);
   }
 
-  /* The sign dips and whips up, the eyes duck, the halves gather to the sides, the pelmet goes last. */
+  /* The sign dips and whips up as the mascot drops, the eyes duck, the halves gather to the sides, the pelmet goes last. */
   .curtain[data-curtain='parting'] .sign {
     translate: -50% -100dvh;
     transition: translate 0.36s cubic-bezier(0.5, -0.4, 0.9, 0.5);
+  }
+
+  .curtain[data-curtain='parting'] .weight {
+    translate: 0 100dvh;
+    transition: translate 0.36s cubic-bezier(0.5, -0.15, 0.9, 0.5);
+  }
+
+  /* It lets go of the rope, which runs up out of sight. */
+  .curtain[data-curtain='parting'] .weight .rope {
+    translate: 0 -230dvh;
+    transition: translate 0.45s ease-in 0.05s;
   }
 
   .curtain[data-curtain='parting'] .eyes {
@@ -350,6 +404,28 @@
 
   100% {
     rotate: -1.5deg;
+  }
+}
+
+@keyframes dangle {
+  0% {
+    rotate: -5deg;
+  }
+
+  25% {
+    rotate: 4deg;
+  }
+
+  50% {
+    rotate: -2deg;
+  }
+
+  75% {
+    rotate: 1deg;
+  }
+
+  100% {
+    rotate: 0deg;
   }
 }
 
