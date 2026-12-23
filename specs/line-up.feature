@@ -76,6 +76,13 @@ Feature: The Line-up
       Then the Line-up scrolls between the header and the bottom bar
       And every card holds its name, die and pin, and no two cards overlap
 
+    Scenario: A phone scrolls the themes and everyone sideways
+      Given a show with themes, its last one chosen, in a 390 by 844 window
+      When the Line-up opens
+      Then the themes are one strip that scrolls sideways, each postcard 8.5rem wide
+      And the chosen theme's postcard is scrolled to the middle of it
+      And everyone stands in one strip that scrolls sideways, each card 9.5rem wide
+
   Rule: Changing a look
 
     Scenario: The chosen one of each option is marked and named
@@ -177,6 +184,13 @@ Feature: The Line-up
       Given a show whose line-up offers themes
       When a theme is chosen
       Then the show draws every look in it, so it can dress everyone for it
+
+    Scenario: A Line-up left open overnight keeps who it was opened with
+      Given "Ben" won today, and a show's Line-up is open with "Anna", "Carla" and "Dario"
+      When I come back to it the next day
+      Then the Line-up still has "Anna", "Carla" and "Dario"
+      When I start the show
+      Then it plays with "Anna", "Carla" and "Dario"
 
     Scenario: The show is handed the theme
       Given a theme is chosen, by hand or by "Surprise"

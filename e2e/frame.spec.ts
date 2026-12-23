@@ -1,8 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-// "The header and the bar keep to one row in a small window" and "A big
-// window shows the steps bigger" (specs/setup.feature), measured where there
-// is a layout to measure.
+// The steps' frame and Pick a show's wall of tickets (specs/setup.feature),
+// measured where there is a layout to measure.
 
 const team = ['Anna', 'Ben', 'Carla', 'Dario', 'Elena', 'Femi', 'Giulia', 'Maria-Elena Ros'];
 
@@ -72,65 +71,117 @@ test('the header and the bar keep to one row at 800 by 600', async ({ page }) =>
   );
 });
 
-test('a low window keeps every show card in reach on Pick a show', async ({ page }) => {
+/** Pick a show, with `shows` tickets before Surprise me's: copies of the first make up the number. */
+async function openWall(page: Page, width: number, height: number, shows?: number) {
+  await page.setViewportSize({ width, height });
+  await page.goto('./');
+  await page.evaluate((names) => {
+    const people = names.map((name) => ({ name, ticked: true }));
+    localStorage.setItem('luckyyou:v1:people', JSON.stringify(people));
+  }, team);
+  await page.reload();
+  await page.getByRole('button', { name: 'Next: pick a show' }).click();
+  const wall = page.getByRole('list', { name: 'Shows' });
+  if (shows) {
+    await wall.evaluate((list, shows) => {
+      while (list.children.length > shows + 1) list.children[1]!.remove();
+      while (list.children.length < shows + 1) {
+        list.insertBefore(list.children[1]!.cloneNode(true), list.lastElementChild);
+      }
+    }, shows);
+  }
+  return wall;
+}
+
+/** Each ticket's box, rounded, and the part of the wall in view. */
+const measure = (wall: Locator) =>
+  wall.evaluate((list) => {
+    const box = (element: Element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const round = Math.round;
+      return { x: round(x), y: round(y), right: round(x + width), bottom: round(y + height) };
+    };
+    return {
+      tickets: [...list.querySelectorAll('button')].map(box),
+      view: box(list),
+      scrolls: list.scrollHeight > list.clientHeight + 1,
+    };
+  });
+
+// "Every ticket is in view without scrolling" (specs/setup.feature).
+test('every ticket is whole and in view, up to 11 shows and Surprise me', async ({ page }) => {
   for (const [width, height] of [
-    [800, 600],
-    [1024, 640],
+    [1280, 720],
+    [1920, 1080],
   ] as const) {
-    await page.setViewportSize({ width, height });
-    await page.goto('./');
-    await page.evaluate((names) => {
-      const people = names.map((name) => ({ name, ticked: true }));
-      localStorage.setItem('luckyyou:v1:people', JSON.stringify(people));
-    }, team);
-    await page.reload();
-    await page.getByRole('button', { name: 'Next: pick a show' }).click();
-    const panel = (await page.getByRole('region', { name: /./ }).last().boundingBox())!;
-    const shows = page.getByRole('list', { name: 'Shows' }).getByRole('button');
-    for (const card of await shows.all()) {
-      await card.scrollIntoViewIfNeeded();
-      const box = (await card.boundingBox())!;
-      // The whole card, still and name, sits above the panel and inside the window.
-      expect(box.height, `${width}×${height}`).toBeGreaterThan(120);
-      expect(box.y + box.height).toBeLessThanOrEqual(panel.y + 0.5);
-      expect(box.x + box.width).toBeLessThanOrEqual(width + 0.5);
+    for (const shows of [9, 10, 11]) {
+      const where = `${shows} shows at ${width}×${height}`;
+      const wall = await openWall(page, width, height, shows);
+      const { tickets, view, scrolls } = await measure(wall);
+      expect(scrolls, where).toBe(false);
+      expect(new Set(tickets.map(({ y }) => y)).size, where).toBe(4);
+      expect(
+        tickets.filter(({ y }) => y === tickets[0]!.y),
+        where,
+      ).toHaveLength(3);
+      for (const ticket of tickets) expect(ticket.bottom, where).toBeLessThanOrEqual(view.bottom);
+      // Surprise me ends the last row, whatever is left of it.
+      expect(tickets.at(-1)!.right, where).toBe(tickets[2]!.right);
+      // The poster is far bigger than a ticket.
+      const poster = (await page.getByRole('main').getByRole('region').boundingBox())!;
+      expect(poster.width, where).toBeGreaterThan(2 * (tickets[0]!.right - tickets[0]!.x));
+      expect(poster.x + poster.width, where).toBeLessThan(tickets[0]!.x);
     }
+    // One row more: it scrolls, and the last row in view is about half cut.
+    const { tickets, view, scrolls } = await measure(await openWall(page, width, height, 13));
+    expect(scrolls).toBe(true);
+    const cut = tickets.find(({ y, bottom }) => y < view.bottom && bottom > view.bottom)!;
+    const seen = (view.bottom - cut.y) / (cut.bottom - cut.y);
+    expect(seen).toBeGreaterThan(0.35);
+    expect(seen).toBeLessThan(0.75);
   }
 });
 
-// "Who is in sits beside the heading, however few" (specs/setup.feature).
-test('who is in sits beside "Pick a show" with 2, 3 or 7 people', async ({ page }) => {
+// "A small window has two tickets across" (specs/setup.feature).
+test('a small window has two tickets across, all in reach above the bar', async ({ page }) => {
   for (const [width, height] of [
     [800, 600],
-    [1366, 768],
-    [1920, 1080],
+    [390, 844],
   ] as const) {
-    await page.setViewportSize({ width, height });
-    const tops: number[] = [];
-    for (const count of [2, 3, 7]) {
-      await page.goto('./');
-      await page.evaluate(
-        (names) => {
-          const people = names.map((name) => ({ name, ticked: true }));
-          localStorage.setItem('luckyyou:v1:people', JSON.stringify(people));
-        },
-        team.slice(0, count),
-      );
-      await page.reload();
-      await page.getByRole('button', { name: 'Next: pick a show' }).click();
-      const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
-      const whoIsIn = (await page.getByText(`${count} in`, { exact: true }).boundingBox())!;
-      const where = `${count} at ${width}×${height}`;
-      expect(whoIsIn.x, where).toBeGreaterThan(heading.x + heading.width);
-      expect(whoIsIn.y, where).toBeLessThan(heading.y + heading.height);
-      tops.push((await page.getByRole('list', { name: 'Shows' }).boundingBox())!.y);
+    const where = `${width}×${height}`;
+    const wall = await openWall(page, width, height, 11);
+    const { tickets } = await measure(wall);
+    expect(
+      tickets.filter(({ y }) => y === tickets[0]!.y),
+      where,
+    ).toHaveLength(2);
+    const poster = (await page.getByRole('main').getByRole('region').boundingBox())!;
+    if (width < 640) expect(poster.y + poster.height, where).toBeLessThanOrEqual(tickets[0]!.y);
+    else expect(poster.x + poster.width, where).toBeLessThan(tickets[0]!.x);
+    const bar = (await page.getByRole('contentinfo').boundingBox())!;
+    expect(bar.y + bar.height, where).toBeLessThanOrEqual(height + 0.5);
+    for (const ticket of await wall.getByRole('button').all()) {
+      await ticket.evaluate((element) => element.scrollIntoView({ block: 'nearest' }));
+      const box = (await ticket.boundingBox())!;
+      expect(box.height, where).toBeGreaterThan(80);
+      expect(box.y + box.height, where).toBeLessThanOrEqual(bar.y + 0.5);
+      expect(box.x + box.width, where).toBeLessThanOrEqual(width + 0.5);
     }
-    // Fewer names never push the shows down: 2 and 3 start as high as 7, or higher.
-    const [two, three, seven] = tops as [number, number, number];
-    expect(Math.max(two, three), `${width}×${height}: ${tops.join(', ')}`).toBeLessThanOrEqual(
-      seven + 0.5,
-    );
+    // The bar stayed put.
+    expect((await page.getByRole('contentinfo').boundingBox())!.y, where).toBe(bar.y);
   }
+});
+
+// "The keyboard moves between the shows" (specs/setup.feature), on the real wall.
+test('the up and down arrows follow the rows', async ({ page }) => {
+  const wall = await openWall(page, 1280, 720);
+  const tickets = wall.getByRole('button');
+  await tickets.nth(1).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(tickets.nth(4)).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(tickets.nth(1)).toBeFocused();
 });
 
 test('a big window shows the steps bigger', async ({ page }) => {

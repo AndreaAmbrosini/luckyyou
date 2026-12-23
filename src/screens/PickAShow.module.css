@@ -1,339 +1,349 @@
-/* The heading's group takes the row, so who is in has the room beside it however few they are. */
+/* The poster on the left; the title over the wall of tickets on the right. */
+.main {
+  display: grid;
+  grid-template:
+    'poster title' auto
+    'poster wall' minmax(0, 1fr) / minmax(0, 23fr) minmax(0, 26fr);
+  gap: 1rem 1.75rem;
+}
+
 .title {
-  flex-grow: 1;
+  display: flex;
+  grid-area: title;
+  align-items: center;
+  gap: 1rem;
 }
 
-.whoIsIn {
-  flex: 1 1 20rem;
-  min-width: 0;
-  margin: 0;
-  color: var(--color-text-soft);
-  font-weight: 700;
-  line-height: 1.8;
-  overflow-wrap: anywhere;
+.heading {
+  font-size: var(--size-panel-title);
 }
 
-.whoIsIn .count {
+.count {
   min-height: 2.5rem;
-  margin-right: 0.5rem;
   padding: 0 1rem;
   font-size: var(--size-body);
-  vertical-align: middle;
 }
 
-/* One row of cards, seven across at 1280 wide, with room around them for the check badge and the focus ring. */
-.cards {
-  display: grid;
-  flex-shrink: 1;
-  grid-template-columns: repeat(auto-fit, minmax(9.25rem, 1fr));
-  align-content: start;
-  gap: 1.25rem;
-  min-height: 0;
-  margin: 0 -0.5rem;
-  padding: 1rem 1rem 0.5rem 0.5rem;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.slot {
+.poster {
   display: flex;
+  flex-direction: column;
+  grid-area: poster;
+  min-height: 0;
 }
 
-.card {
+/* The pelmet's scallops show the frame's own strip, so they leave the picture's top in view. */
+.frame {
   position: relative;
   display: flex;
   flex-direction: column;
-  flex-grow: 1;
-  gap: 0.875rem;
-  padding: 0.625rem 0.625rem 1.125rem;
-  border: var(--line-thin) solid var(--color-edge);
-  border-radius: var(--radius-panel);
-  background-color: var(--color-panel);
-  color: var(--color-text);
-  text-align: left;
-  cursor: pointer;
-}
-
-/* The chosen show: a marigold ring, a little thicker than the outline it replaces, and a check. */
-.card[aria-pressed='true'] {
-  padding: calc(0.625rem - 2px) calc(0.625rem - 2px) calc(1.125rem - 2px);
+  flex-shrink: 1;
+  min-height: 0;
+  padding-top: 3.4%;
+  margin-top: 0.5rem;
   border: var(--line-bold) solid var(--color-marigold);
+  border-radius: var(--radius-panel);
+  background-color: var(--color-tomato-deep);
 }
 
-.check {
-  position: absolute;
-  top: -0.875rem;
-  right: -0.875rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--radius-pill);
-  background-color: var(--color-marigold);
-  color: var(--color-ground);
-}
-
-.card[aria-disabled='true'] {
-  border-style: dashed;
-  border-color: var(--color-edge-strong);
-  background-color: transparent;
-  color: var(--color-text-faint);
-  cursor: not-allowed;
-}
-
-/* The still from the show, 16 : 9, and "Last time" over its top left. */
-.still {
+/* 16 : 9, and lower where a long name needs the room. */
+.picture {
+  position: relative;
   aspect-ratio: 16 / 9;
+  min-height: 0;
   overflow: hidden;
-  border-radius: var(--radius-picture);
+  border-radius: 0 0 calc(var(--radius-panel) - var(--line-bold))
+    calc(var(--radius-panel) - var(--line-bold));
+  background-color: var(--color-ink);
 }
 
-.still img {
+.still {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.card[aria-disabled='true'] .still {
-  opacity: 0.5;
+/* It hangs in front of the frame, a little wider and higher than it. */
+.pelmet {
+  position: absolute;
+  top: 0;
+  left: -0.75rem;
+  width: calc(100% + 1.5rem);
+  fill: var(--color-tomato);
+  translate: 0 -38%;
+  stroke: var(--color-ink);
+  stroke-width: 5;
+  stroke-linejoin: round;
 }
 
-.words {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0 0.5rem;
-}
-
-.name {
+.posterName {
+  flex-shrink: 0;
+  margin: 1.125rem 0 0;
   font-family: var(--font-title);
-  font-size: var(--size-card-title);
+  font-size: var(--size-heading);
   font-weight: 800;
   font-stretch: 88%;
-  line-height: 1.05;
+  line-height: 1;
+  letter-spacing: -1px;
+  text-wrap: balance;
+}
+
+.about,
+.next {
+  flex-shrink: 0;
+  margin: 0.625rem 0 0;
+  font-size: var(--size-lead);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
 .about {
   color: var(--color-text-soft);
-  font-size: var(--size-small);
-  font-weight: 600;
-  line-height: 1.3;
 }
 
-.card[aria-disabled='true'] .about {
-  color: inherit;
-}
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: auto;
-  padding: 0 0.5rem;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-height: 2rem;
-  padding: 0 0.75rem;
-  border-radius: var(--radius-pill);
-  background-color: var(--color-raised);
-  color: var(--color-text);
-  font-size: var(--size-small);
-  font-weight: 800;
-}
-
-.last {
-  position: absolute;
-  top: 1.25rem;
-  left: 1.25rem;
-  min-height: 2.125rem;
-  padding: 0 0.875rem;
-  background-color: var(--color-mint);
-  color: var(--color-ground);
-  font-weight: 900;
-}
-
-.cannot {
-  border: var(--line-thin) dashed var(--color-edge-strong);
-  background-color: transparent;
-  color: var(--color-tomato-text);
-}
-
-/* Under the cards: the chosen show over its line, then what it takes and what comes next. */
-.panel {
-  display: grid;
-  flex-shrink: 0;
-  grid-template-areas:
-    'name facts'
-    'about facts';
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  align-items: center;
-  gap: 0.625rem 2.5rem;
-  padding: 1.625rem 2rem;
-  border: var(--line-thin) solid var(--color-edge);
-  border-radius: var(--radius-panel);
-  background-color: var(--color-panel);
-}
-
-.panelName {
-  grid-area: name;
-  align-self: end;
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: var(--size-panel-title);
-  font-weight: 800;
-  font-stretch: 88%;
-  line-height: 1;
-}
-
-.panelAbout {
-  grid-area: about;
-  align-self: start;
-  margin: 0;
-  color: var(--color-text-soft);
-  font-size: var(--size-lead);
-  font-weight: 600;
-}
-
-.facts {
-  display: grid;
-  grid-area: facts;
-  gap: 0.875rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fact {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.factMark {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--radius-pill);
-  background-color: var(--color-raised);
+.next {
   color: var(--color-marigold);
-}
-
-.fine {
-  background-color: var(--color-mint);
-  color: var(--color-ground);
+  font-weight: 700;
 }
 
 /*
- * On a short screen, as at 1280 by 720 or 800, everything tightens so the
- * cards and panel fit unscrolled: the cards leave their descriptions to the
- * panel, where the chosen one's stands in for what its chips say.
+ * Four rows of three fill the room; a fifth has the wall scroll, with half a
+ * row in view at its foot. The padding is room for the focus ring.
  */
+.wall {
+  --rows: 4;
+  --gaps: 3;
+  --gap: 0.75rem;
+
+  display: grid;
+  grid-area: wall;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: clamp(5rem, (100% - var(--gaps) * var(--gap)) / var(--rows), 12vw);
+  align-content: start;
+  gap: var(--gap);
+  min-height: 0;
+  margin: -0.5rem;
+  padding: 0.5rem;
+  overflow-y: auto;
+  scroll-padding: 0.5rem;
+  list-style: none;
+}
+
+.wall:has(> :nth-child(13)) {
+  --rows: 4.5;
+  --gaps: 4;
+}
+
+.place {
+  display: flex;
+}
+
+/* Surprise me ends the last row, as wide as what is left of it. */
+.place[data-surprise] {
+  grid-column: span 2;
+}
+
+.place[data-surprise]:nth-child(3n + 1) {
+  grid-column: span 3;
+}
+
+.place[data-surprise]:nth-child(3n) {
+  grid-column: span 1;
+}
+
+.ticket {
+  position: relative;
+  flex-grow: 1;
+  overflow: hidden;
+  padding: 0;
+  border: var(--line-thin) solid var(--color-edge);
+  border-radius: var(--radius-tile);
+  background-color: var(--color-panel);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ticket:hover {
+  border-color: var(--color-text);
+}
+
+.ticket[aria-pressed='true'] {
+  border: var(--line-bold) solid var(--color-marigold);
+}
+
+.ticket[aria-disabled='true'] {
+  border: var(--line-thin) dashed var(--color-edge-strong);
+  background-color: transparent;
+  cursor: not-allowed;
+}
+
+.ticket[aria-disabled='true'] > :first-child {
+  opacity: 0.3;
+}
+
+/* The name, on paper as on the shows' own name tags. */
+.label {
+  position: absolute;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  max-width: calc(100% - 0.5rem);
+  padding: 0.125rem 0.4375rem 0.1875rem;
+  border: var(--line) solid var(--color-ink);
+  border-radius: var(--radius-box);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-title);
+  font-size: var(--size-chip);
+  font-weight: 800;
+  font-stretch: 88%;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.ticket[aria-pressed='true'] .label {
+  background-color: var(--color-marigold);
+}
+
+.ticket[aria-disabled='true'] .label {
+  border-color: var(--color-edge-strong);
+  background-color: var(--color-panel);
+  color: var(--color-text-soft);
+}
+
+.last,
+.cannot {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  padding: 0.125rem 0.625rem 0.1875rem;
+  border: var(--line) solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-mint);
+  color: var(--color-ink);
+  font-size: var(--size-small);
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.cannot {
+  border-color: var(--color-ground);
+  background-color: var(--color-ground);
+  color: var(--color-tomato-text);
+}
+
+.check {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: var(--line) solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-marigold);
+  color: var(--color-ink);
+}
+
+/* On a short screen, as at 1280 by 720 or 800, everything tightens. */
 @media (height < 56rem) {
+  .main {
+    gap: 0.75rem 1.75rem;
+  }
+
   .heading {
+    font-size: var(--size-logo);
+  }
+
+  .posterName {
+    margin-top: 0.875rem;
     font-size: var(--size-heading-small);
   }
 
   .about,
-  .factFits {
-    display: none;
-  }
-
-  /* A show that can't run keeps only its reason, which says what its count chip would. */
-  .card[aria-disabled='true'] .badge:not(.cannot) {
-    display: none;
-  }
-
-  .words,
-  .tags {
-    padding: 0 0.25rem;
-  }
-
-  .card {
-    gap: 0.625rem;
-    padding-bottom: 0.875rem;
-  }
-
-  .card[aria-pressed='true'] {
-    padding-bottom: calc(0.875rem - 2px);
-  }
-
-  .words {
-    gap: 0.375rem;
-  }
-
-  .name {
-    font-size: var(--size-tile);
-  }
-
-  .tags {
-    gap: 0.375rem;
-  }
-
-  .tags .badge {
-    padding: 0 0.625rem;
-  }
-
-  .panel {
-    padding: 0.875rem 1.75rem;
-  }
-
-  .facts {
-    gap: 0.5rem;
+  .next {
+    margin-top: 0.5rem;
   }
 }
 
-/*
- * In a low window, as at 800 by 600 or 1024 by 640, the cards keep their
- * height and scroll sideways as one strip, and the panel keeps only the
- * chosen show's name and line: the main button says what comes next.
- */
-@media (height < 42rem) {
-  .cards {
-    flex-shrink: 0;
-    grid-template-columns: none;
-    grid-auto-columns: 10.5rem;
-    grid-auto-flow: column;
-    overflow: auto hidden;
-    padding-bottom: 0.875rem;
+/* In a small window, as at 800 by 600, two tickets across, scrolling, the third row half in view. */
+@media (width < 62rem) or (height < 38rem) {
+  .main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 0.75rem 1.25rem;
   }
 
-  .tags .badge:not(.cannot) {
-    display: none;
+  .posterName {
+    font-size: var(--size-panel-title);
   }
 
-  .tags:not(:has(.cannot)) {
-    display: none;
-  }
-
-  .panel {
-    grid-template-areas: 'name about';
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0 1.5rem;
-    padding: 0.75rem 1.25rem;
-  }
-
-  .panelName {
-    align-self: center;
-    font-size: var(--size-card-title);
-  }
-
-  .panelAbout {
-    align-self: center;
+  .about,
+  .next {
     font-size: var(--size-body);
   }
 
-  .facts {
-    display: none;
+  .wall {
+    --rows: 3.5;
+    --gaps: 3;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .place[data-surprise]:nth-child(n) {
+    grid-column: span 2;
+  }
+
+  .place[data-surprise]:nth-child(2n) {
+    grid-column: span 1;
+  }
+}
+
+/* On a phone, either way up, the poster and the tickets scroll together. */
+@media (width < 40rem) or (height < 30rem) {
+  .main {
+    grid-template-rows: auto auto;
+    align-content: start;
+    margin: 0 calc(-1 * var(--side));
+    padding-inline: var(--side);
+    overflow-y: auto;
+  }
+
+  .poster,
+  .frame,
+  .picture {
+    min-height: auto;
+  }
+
+  .wall {
+    grid-auto-rows: auto;
+    overflow: visible;
+  }
+
+  .ticket {
+    min-height: 6rem;
+  }
+}
+
+/* Upright, one column: the title, the poster, the tickets. */
+@media (width < 40rem) {
+  .main {
+    grid-template: 'title' 'poster' 'wall' / minmax(0, 1fr);
+    gap: 0.875rem;
+  }
+
+  .about,
+  .next {
+    margin-top: 0.375rem;
+    font-size: var(--size-small);
+  }
+
+  /* The way back shares its row with the button before the main one. */
+  .end {
+    display: contents;
   }
 }

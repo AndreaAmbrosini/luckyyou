@@ -1,11 +1,12 @@
 import { loadFeature } from '@amiceli/vitest-cucumber';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { expect, vi } from 'vitest';
 import { discoverScenarios, validateScenario } from '../src/catalogue/discover';
 import { Lab } from '../src/lab/Lab';
+import { today } from '../src/people/people';
 import type { ChosenLook, LineUp, LineUpOption, LineUpTheme } from '../src/scenario-kit/contract';
 import { runShow } from '../src/scenario-kit/testing';
 import { looksKey, pinsKey, themeKey } from '../src/line-up/looks';
@@ -17,6 +18,7 @@ import {
   currentUser,
   fillStorage,
   moveOnToShows,
+  nextJob,
   pickShow,
   pickerNames,
   quoted,
@@ -24,6 +26,7 @@ import {
   renderApp,
   resultHeading,
   showCard,
+  storePeople,
   storeTicked,
   TEAM,
 } from './support/app';
@@ -636,6 +639,41 @@ describeSpec(await loadFeature('./line-up.feature'), ({ Rule }) => {
         }
       });
     });
+
+    RuleScenario(
+      'A phone scrolls the themes and everyone sideways',
+      ({ Given, When, Then, And }) => {
+        // jsdom has no layout: the stylesheet, and where the row is scrolled to.
+        const phoneRules = () =>
+          css('../src/screens/LineUp.module.css').split('@media (width < 40rem)')[1];
+        const themeRow = () => screen.getByRole('group', { name: 'Theme' });
+
+        Given('a show with themes, its last one chosen, in a 390 by 844 window', () => {
+          localStorage.setItem(themeKey('Hat Show'), JSON.stringify('snow'));
+          vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(342);
+          vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+            this: Element,
+          ) {
+            const chosen = this.matches('[aria-label="Theme"] [aria-pressed="true"]');
+            return new DOMRect(chosen ? 400 : 0, 0, chosen ? 136 : 342, 0);
+          });
+        });
+        When('the Line-up opens', () => openLineUp(TEAM.slice(0, 8), themedShow()));
+        Then('the themes are one strip that scrolls sideways, each postcard 8.5rem wide', () => {
+          expect(phoneRules()).toMatch(
+            /\.postcards \{[^}]*grid-auto-columns: 8\.5rem;[^}]*overflow-x: auto/,
+          );
+        });
+        And("the chosen theme's postcard is scrolled to the middle of it", () => {
+          expect(themeRow().scrollLeft).toBe(400 - (342 - 136) / 2);
+        });
+        And('everyone stands in one strip that scrolls sideways, each card 9.5rem wide', () => {
+          expect(phoneRules()).toMatch(
+            /\.places \{[^}]*grid-auto-columns: 9\.5rem;[^}]*overflow-x: auto/,
+          );
+        });
+      },
+    );
   });
 
   Rule('Changing a look', ({ RuleScenario }) => {
@@ -1160,6 +1198,41 @@ describeSpec(await loadFeature('./line-up.feature'), ({ Rule }) => {
       });
     });
 
+    RuleScenario(
+      'A Line-up left open overnight keeps who it was opened with',
+      ({ Given, When, Then }) => {
+        const scenario = themedShow();
+        Given(
+          `{string} won today, and a show's Line-up is open with {any}`,
+          async (_, winner: string, names: string) => {
+            storePeople([
+              ...quoted(names).map((name) => ({ name, ticked: true })),
+              { name: winner, ticked: false, wonOn: today() },
+            ]);
+            renderApp({ scenarios: [scenario] });
+            await moveOnToShows();
+            await pickShow(scenario.name);
+          },
+        );
+        When('I come back to it the next day', () => {
+          const tomorrow = new Date();
+          tomorrow.setDate(tomorrow.getDate() + 1);
+          vi.useFakeTimers({ now: tomorrow, toFake: ['Date'] });
+          fireEvent(document, new Event('visibilitychange'));
+        });
+        Then('the Line-up still has {any}', (_, names: string) => {
+          const cards = within(row()).getAllByRole('listitem');
+          expect(cards).toHaveLength(quoted(names).length);
+          quoted(names).forEach((name, index) => expect(cards[index]).toHaveTextContent(name));
+        });
+        When('I start the show', () => currentUser().click(startButton()));
+        Then('it plays with {any}', async (_, names: string) => {
+          await resultHeading();
+          expect(scenario.runs[0]!.names).toEqual(quoted(names));
+        });
+      },
+    );
+
     RuleScenario('The show is handed the theme', ({ Given, When, Then, And }) => {
       const scenario = themedShow();
       const shown: string[] = [];
@@ -1172,7 +1245,7 @@ describeSpec(await loadFeature('./line-up.feature'), ({ Rule }) => {
         await currentUser().click(startButton());
         await resultHeading();
         // And once more, on what "Surprise" drew.
-        await choose("Change who's in");
+        await nextJob();
         await moveOnToShows();
         await pickShow('Hat Show');
         await currentUser().click(postcard('Surprise'));

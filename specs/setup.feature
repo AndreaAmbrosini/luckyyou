@@ -25,13 +25,80 @@ Feature: Setting up a pick
     Scenario: The header and the bar keep to one row in a small window
       Given an 800 by 600 window, on Who's in, Pick a show with "The Race" chosen, or its Line-up
       Then the header and the bottom bar are one row each
-      And short of room, the logo goes down to its star, a done step to its check, a step to come to its number, a status away and the way back to its arrow
+      And short of room, the logo goes down to its star, a done step to its check, a step to come to its number, the mascot and a status away and the way back to its arrow
       And each still reads out in full
 
     # Decision 0024.
     Scenario: A big window shows the steps bigger
       Given a window over about 1460 by 920, as at 1920 by 1080
       Then everything on the steps before the show grows with the window, up to half as big again
+
+    Scenario: Who's in fits a phone
+      Given a 390 by 844 window and 10 people, one of them "Maria-Elena Ros"
+      Then the tiles stand two across, every name in whole words, clear of its tick box and its eyes
+      And the middle scrolls, down to the add field, between the header and the bar
+
+    Scenario: The header takes two rows on a phone
+      Given a 390 by 844 window
+      Then the logo's star and the round buttons are on one row, and the steps on the next
+      And the music panel spans the header
+
+    Scenario: A full team fits without scrolling
+      Given a 1280 by 720 window and 13 or 14 people
+      Then every tile and the add field are in view
+
+  Rule: The mascot hosts every step before the show
+    It stands at the left end of the bar and never says a word.
+
+    Scenario: A first visit has it big, reading along
+      Given a first visit
+      Then the mascot is big and curious
+      When I type "Anna, Ben"
+      Then it looks at what I type
+      When I press Enter
+      Then it is glad, and no longer big
+      And a moment later it is proud
+
+    Scenario Outline: It minds how many are in: <ticked> ticked
+      Given <ticked> of 14 people are ticked
+      Then the mascot is <mood>
+
+      Examples:
+        | ticked | mood     |
+        | 0      | asleep   |
+        | 1      | sheepish |
+        | 2      | proud    |
+        | 12     | proud    |
+        | 13     | alarmed  |
+
+    Scenario: The first tick wakes it with a start
+      Given nobody is ticked
+      When I tick "Anna"
+      Then the mascot is alarmed, then sheepish
+
+    Scenario: Removing people alarms it
+      Given 8 people are ticked
+      When I press "Remove people"
+      Then the mascot is alarmed
+      When I press "Done"
+      Then the mascot is proud
+
+    Scenario: It takes the chosen show to heart
+      Given "Shark Bait" alarms the mascot, and "Hot Potato" doesn't say
+      When I move on to the shows, and choose "Shark Bait", "Hot Potato" and "Surprise me"
+      Then it is alarmed, then curious, then peeking between its ribbons
+
+    Scenario: A click makes it dizzy for a moment
+      Given a first visit
+      When I click the mascot
+      Then it is dizzy, then curious again
+      And the add field still has the keyboard focus
+
+    Scenario: It is only a decoration
+      Given any window from a phone's to 1920 by 1080, and a team of 1 to 18
+      Then the mascot covers no control and no word
+      And where the bar has no room for it, it is gone
+      And screen readers pass over it, and it takes no focus
 
   Rule: Moving on needs 2 to 12 ticked people
 
@@ -55,8 +122,13 @@ Feature: Setting up a pick
 
     Scenario: Arriving at Who's in, Enter goes on
       Given 3 people are ticked
-      When I open the app, go back from the shows, or choose "Change who's in" on a result
+      When I open the app, go back from the shows, or go on to the next job from a result
       Then the main button has the keyboard focus each time, so Enter moves on to the shows
+
+    Scenario: A double click goes one step
+      Given 3 people are ticked
+      When I double-click "Next: pick a show"
+      Then I'm picking a show, and none has started
 
     Scenario: Ready says how many are in the running
       Given 8 people are ticked
@@ -72,27 +144,42 @@ Feature: Setting up a pick
 
   Rule: Pick a show follows Who's in
 
-    Scenario: The shows step names who is in
+    Scenario: The shows step says how many are in
       Given "Anna", "Ben" and "Carla" are ticked
       When I move on to the shows
-      Then I see that 3 are in: "Anna", "Ben" and "Carla"
-
-    # Decision 0024.
-    Scenario: Who is in sits beside the heading, however few
-      Given 2, 3 or 7 people are ticked, in an 800 by 600, 1366 by 768 or 1920 by 1080 window
-      When I move on to the shows
-      Then who is in sits beside "Pick a show", and the shows start no lower than with more names
-
-    Scenario: Each name in the list keeps its own reading direction
-      Given "ليلى", "Anna" and "Ben" are ticked
-      When I move on to the shows
-      Then "ليلى", "Anna" and "Ben" each read in their own direction
+      Then "3 in" sits beside "Pick a show", and no names
 
     Scenario: Going back keeps the ticks
       Given "Anna" and "Ben" are ticked
       And I moved on to the shows
       When I go back to who's in
       Then "Anna" and "Ben" are still ticked
+
+  Rule: Pick a show is one big poster and a wall of small tickets
+
+    Scenario: The poster is the chosen show, big
+      Given "Hot Potato", described as "A bomb goes round the circle.", is chosen
+      Then the poster shows its still, 16 : 9, its name and its description
+      When I choose "Shark Bait"
+      Then a curtain parts on the poster, and it is Shark Bait's
+
+    Scenario: A ticket is the show's still with its name on it
+      Given a scenario named "Hot Potato", described as "A bomb goes round the circle."
+      Then its ticket is its still, with "Hot Potato" on a label over it
+      And its description is read out with it, and shown on the poster
+
+    # Decision 0024.
+    Scenario: Every ticket is in view without scrolling
+      Given 11 shows and Surprise me, in a 1280 by 720 or 1920 by 1080 window
+      Then all 12 tickets are whole, in 4 rows of 3
+      And with 9 or 10 shows, Surprise me widens to fill the last row
+      And with more shows than fit, the tickets scroll, and a row half in view says so
+
+    # Decision 0024.
+    Scenario: A small window has two tickets across
+      Given an 800 by 600 window, or a phone's
+      Then the tickets are two across, and scroll
+      And on the phone the poster comes first and scrolls with them, over a bar that stays put
 
   Rule: Choosing a show, then starting it
 
@@ -101,7 +188,7 @@ Feature: Setting up a pick
       And I moved on to the shows
       When I click "Shark Bait"
       Then "Shark Bait" is chosen, marked by a check mark as well as by colour
-      And under the shows, a panel names it, says how many people it takes, and that Start plays it at once
+      And the poster names it
       And the show hasn't started
 
     Scenario: Start plays the chosen show
@@ -111,9 +198,11 @@ Feature: Setting up a pick
 
     Scenario: The keyboard moves between the shows, and Enter on the chosen one goes on
       Given 8 people are ticked, and one of the shows can't run with 8
-      When the focus is on a card and I press the right or the left arrow
-      Then the focus moves to the next or the previous card, round from the last to the first, skipping none
-      When I press Enter on a show's card
+      When the focus is on a ticket and I press the right or the left arrow
+      Then the focus moves to the next or the previous ticket, round from the last to the first, skipping none
+      When I press the down or the up arrow
+      Then the focus moves to the nearest ticket in the row below or above, and stays put at the wall's edge
+      When I press Enter on a show's ticket
       Then it is chosen, and nothing starts
       When I click it again
       Then nothing starts
@@ -122,7 +211,7 @@ Feature: Setting up a pick
 
     Scenario: A show with a line-up leads to it
       When I choose "The Race"
-      Then the panel says its Line-up comes next
+      Then the poster says "Next: the place and everyone's hat."
       And the main button reads "Next: line up the racers", from the line-up's heading
 
     Scenario: Start with last line-up
@@ -134,23 +223,27 @@ Feature: Setting up a pick
     Scenario: No last line-up until one is kept
       Given no Line-up was ever kept for "The Race" in this browser
       When I choose "The Race"
-      Then the bar has no "Start with last line-up"
-      And the panel says what its Line-up has you pick, and stops there
+      Then the bar offers "Skip the line-up", not "Start with last line-up"
       When I open its Line-up, then go back to the shows
-      Then the bar offers "Start with last line-up", and the panel adds "or start with last time's"
+      Then the bar offers "Start with last line-up", not "Skip the line-up"
 
-  Rule: Scenario cards show whether they can run
+    Scenario: Skip the line-up
+      Given "The Race" is chosen, and no Line-up was ever kept for it
+      When I press "Skip the line-up"
+      Then The Race starts at once, everyone's look and its theme drawn afresh
 
-    Scenario: A card opens with the show's still, then its name and description
-      Given a scenario named "Hot Potato", described as "A bomb goes round the circle."
-      Then its card opens with the show's still, 16 : 9
-      And the name and the description follow it
+  Rule: Tickets show whether their show can run
 
-    Scenario: A card that can't run with today's count is disabled, with the reason
+    Scenario Outline: A ticket that can't run with today's count is disabled, with the reason
       Given a scenario that takes 3 to 6 people
-      And 8 people are ticked
-      Then its card is disabled
-      And it says "Takes at most 6 people"
+      And <count> people are ticked
+      Then its ticket is disabled
+      And it says "<reason>", and nothing about how many it takes when it can run
+
+      Examples:
+        | count | reason     |
+        | 8     | At most 6  |
+        | 2     | At least 3 |
 
   Rule: The show played last time is ready to play again
 
@@ -177,23 +270,23 @@ Feature: Setting up a pick
       Given no scenario takes 11 people
       And 11 people are ticked
       When I move on to the shows
-      Then every card is disabled
+      Then every ticket is disabled
       And I'm told no show can run with 11 people
 
   Rule: Surprise me lets the app draw the show
 
-    Scenario: Surprise me is a card after the shows
+    Scenario: Surprise me is the last ticket
       Given I played "Hot Potato" last time, and 8 people are ticked
       When I move on to the shows
-      Then after the show cards comes a "Surprise me" card, with its own picture
-      And it says it draws "1 of 2 shows": those that take 8, but Hot Potato
+      Then after the shows' tickets comes "Surprise me", a curtain with eyes in its gap
+      And the eyes are open, and shut when Surprise me can't run
 
     Scenario: Choosing Surprise me
       Given I played "Hot Potato" last time, and 8 people are ticked
       And I moved on to the shows
       When I click "Surprise me"
       Then "Surprise me" is chosen, marked by a check mark, and no show is
-      And the panel says "One of 2 shows. Not Hot Potato again." and "The show stays a secret until the curtain rises."
+      And the poster says "Even you won’t know which show." and "One of 2 shows. Not Hot Potato again."
       And the main button reads "Start a surprise"
 
     Scenario: A surprise is any show that can run, but last time's

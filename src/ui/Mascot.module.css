@@ -1,0 +1,540 @@
+/*
+ * A mood is a pose: the numbers below, which every part moves to by its
+ * transform and opacity, so one mood blends into the next. These are
+ * "proud"; each other mood says what it does differently. Lengths are in the
+ * drawing's own units, from the middle of the face.
+ */
+.mascot {
+  --tilt: -5deg;
+  --puff: 1;
+
+  /* Its ribbons: where the left one is held, which way each points, and whether they are in front. */
+  --out: 20px;
+  --hold: 58px;
+  --left-turn: 14deg;
+  --right-turn: -14deg;
+  --front: 0;
+  --front-out: 28px;
+  --front-hold: 78px;
+  --front-left-turn: -34deg;
+  --front-right-turn: 34deg;
+
+  /* Its eyes, and where they look when nobody says. */
+  --left-eye: 21px;
+  --right-eye: 21px;
+  --left-width: 1;
+  --left-height: 1;
+  --right-width: 1;
+  --right-height: 1;
+  --pupil: 1;
+  --rest-x: 0.6;
+  --rest-y: -0.3;
+
+  /* Its half-lids: how far each comes down over the eye, from 0 to 1. */
+  --left-lid: 0.12;
+  --right-lid: 0.12;
+  --left-lid-edge: 1;
+  --right-lid-edge: 1;
+
+  /* Which of its eyes show: open or spiralling, glad, asleep. */
+  --open: 1;
+  --spiral: 0;
+  --glad: 0;
+  --asleep: 0;
+
+  --left-brow-x: 21px;
+  --left-brow-y: -36px;
+  --left-brow-turn: -6deg;
+  --left-brow: 1;
+  --right-brow-x: 21px;
+  --right-brow-y: -36px;
+  --right-brow-turn: 6deg;
+  --right-brow: 1;
+
+  display: block;
+  overflow: visible;
+}
+
+/* Eyes without half-lids. */
+.mascot:is([data-mood='alarmed'], [data-mood='peeking'], [data-mood='dizzy']) {
+  --left-lid: 0;
+  --right-lid: 0;
+  --left-lid-edge: 0;
+  --right-lid-edge: 0;
+}
+
+.mascot[data-mood='glad'] {
+  --tilt: 4deg;
+  --out: 66px;
+  --hold: 38px;
+  --left-turn: 138deg;
+  --right-turn: -138deg;
+  --left-eye: 24px;
+  --right-eye: 24px;
+  --open: 0;
+  --glad: 1;
+  --left-brow-x: 24px;
+  --left-brow-y: -40px;
+  --left-brow-turn: -12deg;
+  --right-brow-x: 24px;
+  --right-brow-y: -40px;
+  --right-brow-turn: 12deg;
+}
+
+.mascot[data-mood='alarmed'] {
+  --tilt: 0deg;
+  --puff: 1.07;
+  --left-turn: 46deg;
+  --right-turn: -46deg;
+  --left-eye: 23px;
+  --right-eye: 23px;
+  --left-width: 1.17;
+  --left-height: 1.22;
+  --right-width: 1.17;
+  --right-height: 1.22;
+  --pupil: 0.58;
+  --rest-x: 0;
+  --rest-y: 0;
+  --left-brow-x: 23px;
+  --left-brow-y: -46px;
+  --left-brow-turn: -20deg;
+  --right-brow-x: 23px;
+  --right-brow-y: -46px;
+  --right-brow-turn: 20deg;
+}
+
+.mascot[data-mood='asleep'] {
+  --tilt: 13deg;
+  --out: 24px;
+  --left-turn: -4deg;
+  --right-turn: -10deg;
+  --left-eye: 24px;
+  --right-eye: 24px;
+  --open: 0;
+  --asleep: 1;
+  --left-brow: 0;
+  --right-brow: 0;
+}
+
+.mascot[data-mood='sheepish'] {
+  --tilt: -9deg;
+  --front: 1;
+  --left-lid: 0.26;
+  --right-lid: 0.26;
+  --rest-x: -1;
+  --rest-y: 0.5;
+  --left-brow-x: 22px;
+  --left-brow-y: -38px;
+  --left-brow-turn: -26deg;
+  --right-brow-x: 22px;
+  --right-brow-y: -38px;
+  --right-brow-turn: 26deg;
+}
+
+.mascot[data-mood='curious'] {
+  --tilt: 12deg;
+  --left-turn: 18deg;
+  --right-turn: -40deg;
+  --left-eye: 23px;
+  --right-eye: 22px;
+  --left-width: 0.83;
+  --left-height: 0.78;
+  --right-width: 1.17;
+  --right-height: 1.17;
+  --left-lid: 0.2;
+  --right-lid: 0;
+  --right-lid-edge: 0;
+  --rest-x: 0.5;
+  --rest-y: 0.7;
+  --left-brow-x: 23px;
+  --left-brow-y: -28px;
+  --left-brow-turn: 8deg;
+  --right-brow-x: 22px;
+  --right-brow-y: -46px;
+  --right-brow-turn: -6deg;
+}
+
+.mascot[data-mood='peeking'] {
+  --tilt: 0deg;
+  --front: 1;
+  --front-out: 26px;
+  --front-hold: 50px;
+  --front-left-turn: 184deg;
+  --front-right-turn: -141deg;
+  --rest-x: 0.6;
+  --rest-y: 0.1;
+  --left-brow: 0;
+  --right-brow-y: -42px;
+  --right-brow-turn: 10deg;
+}
+
+.mascot[data-mood='dizzy'] {
+  --tilt: -14deg;
+  --left-turn: 70deg;
+  --right-turn: -30deg;
+  --pupil: 0;
+  --spiral: 1;
+  --left-brow-turn: 14deg;
+  --right-brow-turn: 14deg;
+}
+
+.body {
+  transform: rotate(var(--tilt));
+}
+
+.scallops {
+  fill: var(--color-marigold);
+  stroke: var(--color-ink);
+  stroke-width: var(--outline, 5);
+  stroke-linejoin: round;
+  transform: scale(var(--puff));
+}
+
+.ink,
+.pupil {
+  fill: var(--color-ink);
+}
+
+.ribbon {
+  fill: var(--color-tomato);
+  stroke: var(--color-ink);
+  stroke-width: var(--outline, 5);
+  stroke-linejoin: round;
+}
+
+.crease {
+  fill: none;
+  stroke: var(--color-tomato-deep);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+/* Each ribbon is drawn twice, behind the face and in front, and one of the two is folded away. */
+.left.behind {
+  transform: translate(calc(-1 * var(--out)), var(--hold))
+    rotate(calc(var(--left-turn) * (1 - var(--droop, 0)))) scaleY(calc(1 - var(--front)));
+}
+
+.right.behind {
+  transform: translate(var(--out), var(--hold))
+    rotate(calc(var(--right-turn) * (1 - var(--droop, 0)))) scaleY(calc(1 - var(--front)));
+}
+
+.left.inFront {
+  transform: translate(calc(-1 * var(--front-out)), var(--front-hold))
+    rotate(var(--front-left-turn)) scaleY(var(--front));
+}
+
+.right.inFront {
+  transform: translate(var(--front-out), var(--front-hold)) rotate(var(--front-right-turn))
+    scaleY(var(--front));
+}
+
+.left.eye {
+  --width: var(--left-width);
+  --height: var(--left-height);
+  --lid: var(--left-lid);
+  --lid-edge: var(--left-lid-edge);
+
+  transform: translate(calc(-1 * var(--left-eye)), -2px);
+}
+
+.right.eye {
+  --width: var(--right-width);
+  --height: var(--right-height);
+  --lid: var(--right-lid);
+  --lid-edge: var(--right-lid-edge);
+
+  transform: translate(var(--right-eye), -2px);
+}
+
+.open {
+  opacity: var(--open);
+  transform: scaleY(calc(0.25 + 0.75 * var(--open)));
+}
+
+.white {
+  fill: var(--color-paper);
+  transform: scale(var(--width), var(--height));
+}
+
+.pupil {
+  transform: translate(
+      calc(var(--look-x, var(--rest-x)) * 8px * var(--width)),
+      calc(var(--look-y, var(--rest-y)) * 11px * var(--height))
+    )
+    scale(var(--pupil));
+}
+
+.spiral {
+  transform: scale(var(--spiral));
+}
+
+.spiral path {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+/* Ink on the ink of the face, folded flat when it is raised. */
+.lid {
+  transform: translateY(calc((46px * var(--lid) - 23px) * var(--height)))
+    scale(var(--width), var(--lid-edge));
+}
+
+.lidEdge {
+  stroke: var(--color-paper);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  opacity: var(--lid-edge);
+}
+
+.closed {
+  fill: none;
+  stroke: var(--color-paper);
+  stroke-width: 7.5;
+  stroke-linecap: round;
+  opacity: var(--shown);
+  transform: scaleY(calc(0.3 + 0.7 * var(--shown)));
+}
+
+.glad {
+  --shown: var(--glad);
+}
+
+.asleep {
+  --shown: var(--asleep);
+}
+
+.brow {
+  fill: none;
+  stroke: var(--color-marigold);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.left.brow {
+  opacity: var(--left-brow);
+  transform: translate(calc(-1 * var(--left-brow-x)), var(--left-brow-y))
+    rotate(var(--left-brow-turn));
+}
+
+.right.brow {
+  opacity: var(--right-brow);
+  transform: translate(var(--right-brow-x), var(--right-brow-y)) rotate(var(--right-brow-turn));
+}
+
+.snore {
+  opacity: var(--asleep);
+}
+
+.snore path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .body,
+  .arm,
+  .scallops,
+  .brow {
+    transition:
+      transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1),
+      opacity 0.2s;
+  }
+
+  .eye,
+  .open,
+  .white,
+  .pupil,
+  .spiral,
+  .lid,
+  .lidEdge,
+  .closed {
+    transition:
+      transform 0.25s ease-out,
+      opacity 0.15s;
+  }
+
+  .snore {
+    transition: opacity 0.6s;
+  }
+
+  /* A ribbon goes to the front, or back, by folding away on one side, then out on the other. */
+  .inFront {
+    transition: transform 0.2s ease-in;
+  }
+
+  .mascot:is([data-mood='sheepish'], [data-mood='peeking']) .behind {
+    transition: transform 0.2s ease-in;
+  }
+
+  .mascot:is([data-mood='sheepish'], [data-mood='peeking']) .inFront {
+    transition: transform 0.4s 0.15s cubic-bezier(0.34, 1.3, 0.64, 1);
+  }
+
+  .breath {
+    animation: breathe 4.2s ease-in-out infinite;
+  }
+
+  .sway {
+    animation: sway 4.2s ease-in-out infinite;
+  }
+
+  .right .sway {
+    animation-delay: -1.3s;
+  }
+
+  .blink {
+    animation: blink 5.5s 1.2s infinite;
+  }
+
+  .mascot[data-mood='dizzy'] .blink {
+    animation: none;
+  }
+
+  .mascot[data-mood='asleep'] .breath {
+    animation: sleep 5s ease-in-out infinite;
+  }
+
+  .mascot[data-mood='asleep'] .snore path {
+    animation: drift 5s ease-in-out infinite;
+  }
+
+  .mascot[data-mood='asleep'] .snore path:last-child {
+    animation-delay: 0.5s;
+  }
+
+  .mascot[data-mood='glad'] .act {
+    animation: hop 0.7s;
+  }
+
+  .mascot[data-mood='alarmed'] .act {
+    animation: shiver 0.5s;
+  }
+
+  .mascot[data-mood='dizzy'] .act {
+    animation: reel 1.4s ease-in-out;
+  }
+
+  .mascot[data-mood='dizzy'] .petals {
+    animation: spin 1.2s cubic-bezier(0.2, 0.6, 0.2, 1);
+  }
+
+  .mascot[data-mood='dizzy'] .spiral path {
+    animation: spin-back 1.1s linear infinite;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: translateY(-2px) scale(1.022);
+  }
+}
+
+@keyframes sleep {
+  50% {
+    transform: translateY(-3px) scale(1.045);
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes blink {
+  0%,
+  95%,
+  100% {
+    transform: none;
+  }
+
+  97.5% {
+    transform: scaleY(0.06);
+  }
+}
+
+@keyframes drift {
+  50% {
+    transform: translate(3px, -8px);
+  }
+}
+
+@keyframes hop {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+
+  15% {
+    transform: scale(1.05, 0.93);
+  }
+
+  38% {
+    transform: translateY(-18px) scale(0.97, 1.05);
+  }
+
+  72% {
+    transform: translateY(2px) scale(1.04, 0.96);
+  }
+}
+
+@keyframes shiver {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  20%,
+  60% {
+    transform: translateX(-4px) rotate(-1deg);
+  }
+
+  40%,
+  80% {
+    transform: translateX(4px) rotate(1deg);
+  }
+}
+
+@keyframes reel {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  30% {
+    transform: rotate(12deg) translateX(6px);
+  }
+
+  60% {
+    transform: rotate(-8deg) translateX(-5px);
+  }
+
+  82% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(720deg);
+  }
+}
+
+@keyframes spin-back {
+  to {
+    transform: rotate(-360deg);
+  }
+}

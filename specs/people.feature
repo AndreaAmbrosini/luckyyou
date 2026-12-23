@@ -99,6 +99,72 @@ Feature: The people list
       When I untick everyone
       Then nobody is ticked
 
+  Rule: Whoever won sits out the rest of the day
+
+    Scenario: A winner is out for today, and back in tomorrow
+      Given "Anna", "Ben" and "Carla" are ticked, and "Ben" won today's first job
+      When I go on to the next job
+      Then "Ben" is unticked
+      When I reload the page
+      Then "Ben" is still unticked
+      When I open the app the next day
+      Then "Ben" is ticked
+
+    Scenario: Ticking a winner brings them back
+      Given "Anna", "Ben" and "Carla" are ticked, and "Ben" won today's first job
+      When I go on to the next job
+      And I tick "Ben"
+      Then "Ben" is ticked, as if they had never won
+
+    Scenario: A winner's tile says why they are out
+      Given "Anna", "Ben" and "Carla" are ticked, and "Ben" won today's first job
+      When I go on to the next job
+      Then only "Ben" is marked "Won today"
+      When I tick "Ben"
+      Then nobody is marked "Won today"
+
+  Rule: Everyone on the list is a pair of eyes
+
+    Scenario: Whoever is in is awake, and whoever isn't sleeps
+      Given the list has "Anna", ticked, and "Ben", unticked
+      Then Anna's eyes are open and Ben's are shut
+      When I tick "Ben"
+      Then Ben's eyes are open
+
+    Scenario: A saved photo takes the place of the eyes
+      Given the list has "Anna", with a photo, and "Ben"
+      Then Anna's photo button shows the photo, and Ben's a pair of eyes
+
+    Scenario: Everyone looks at whoever was just ticked or unticked
+      Given "Anna", "Ben" and "Carla" are on the list, side by side
+      When I untick "Carla" with the keyboard
+      Then "Anna" and "Ben" look right, at Carla
+
+    Scenario: Everyone looks at the tile or button under the pointer
+      Given "Anna", "Ben" and "Carla" are on the list, side by side
+      When the pointer goes to Ben's tile
+      Then "Anna" looks right and "Carla" left, and "Ben" looks straight out
+      When the pointer rests on nothing for a while
+      Then everyone looks straight out again
+
+    Scenario: The main button makes everyone nervous
+      Given "Anna", "Ben" and "Carla" are on the list, side by side, and "Carla" is out
+      When the pointer goes to the main button
+      Then "Anna" and "Ben" stare at it, wide-eyed, and "Carla" sleeps on
+      When the pointer leaves it
+      Then "Anna" and "Ben" calm down
+
+    Scenario: While removing, everyone watches the pointer
+      Given "Anna", "Ben" and "Carla" are on the list, side by side, and "Carla" is out
+      When I choose "Remove people", and the pointer moves left of them all
+      Then all three are wide-eyed, looking left
+
+    Scenario: With less motion, the eyes stay put
+      Given the browser asks for less motion
+      And "Anna", "Ben" and "Carla" are on the list, side by side
+      When the pointer goes to Ben's tile
+      Then everyone looks straight out
+
   Rule: Removing someone is a separate step
 
     Scenario: Ticking never removes anyone

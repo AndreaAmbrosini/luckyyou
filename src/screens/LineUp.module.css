@@ -760,7 +760,7 @@
   height: 3.25rem;
   padding: 0.5rem;
   border: var(--line-thin) solid var(--color-paper-edge-strong);
-  border-radius: 14px;
+  border-radius: var(--radius-picture);
   background-color: var(--color-paper-tint);
   color: var(--color-ink);
   cursor: pointer;
@@ -798,7 +798,7 @@
   height: 6.75rem;
   padding: 0.25rem 0.25rem 0.375rem;
   border: var(--line-thin) solid var(--color-paper-edge);
-  border-radius: 14px;
+  border-radius: var(--radius-picture);
   background-color: var(--color-paper);
   color: var(--color-ink);
   cursor: pointer;
@@ -967,5 +967,46 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+/*
+ * On a phone, the themes and everyone are a strip each that scrolls
+ * sideways, a card cut off at the edge showing there is more.
+ */
+@media (width < 40rem) {
+  .postcards {
+    grid-auto-columns: 8.5rem;
+    margin-inline: -1rem;
+    padding: 0.75rem 1rem 0.25rem;
+    overflow-x: auto;
+  }
+
+  .postcardName {
+    overflow-wrap: break-word;
+  }
+
+  /* The room above and below is for the ring and the focus, which the strip would cut. */
+  .places {
+    grid-auto-columns: 9.5rem;
+    justify-content: safe center;
+    margin: -0.5rem -1rem;
+    padding: 0.5rem 1rem;
+    overflow-x: auto;
+  }
+
+  .deal {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .sides {
+    flex-wrap: wrap;
+    border-radius: var(--radius-card);
+  }
+
+  .side {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 }

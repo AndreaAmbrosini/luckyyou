@@ -48,8 +48,8 @@ test('long names never cover each other on stage', async ({ page }) => {
   await page.getByRole('button', { name: 'Shark Bait', exact: true }).click();
   await page.getByRole('button', { name: 'Start Shark Bait' }).click();
 
-  // Heads pop in with a little overshoot, so look again until they have
-  // settled. Once someone leaves the water, twelve tags are no longer in it.
+  // Behind the curtain, heads pop in with a little overshoot, so look again
+  // until they have settled. Once someone leaves the water, twelve tags are no longer in it.
   await expect(async () => {
     const tags = await page
       .locator('[data-in-water="true"] [style*="--tag-size"]')
@@ -67,7 +67,7 @@ test('long names never cover each other on stage', async ({ page }) => {
         expect(apart, `${a.name} and ${b.name}`).toBe(true);
       }
     });
-  }).toPass({ intervals: [100], timeout: 5000 });
+  }).toPass({ intervals: [100], timeout: 8000 });
 });
 
 test("every request stays on the site's own origin", async ({ page, baseURL }) => {

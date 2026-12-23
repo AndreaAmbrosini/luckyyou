@@ -116,6 +116,13 @@ const PROBLEMS: Record<string, { folder: string; scenario: object; why: string }
     scenario: fakeScenario({ name: 'Hot Potato', people: { min: 6, max: 4 } }),
     why: 'its minimum of 6 is above its maximum of 4',
   },
+  "a mood the mascot doesn't have": {
+    folder: 'hot-potato',
+    scenario: { ...fakeScenario({ name: 'Hot Potato' }), mascot: 'furious' },
+    why:
+      "its mascot's mood isn't one of " +
+      'proud, glad, alarmed, asleep, sheepish, curious, peeking',
+  },
   "a development-only flag that isn't yes/no": {
     folder: 'hot-potato',
     scenario: {

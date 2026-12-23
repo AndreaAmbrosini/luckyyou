@@ -36,6 +36,7 @@ export function fakeScenario(options: FakeOptions = {}): FakeScenario {
     description: options.description ?? `${name}, for tests.`,
     still: options.still ?? '/stills/fake-show.webp',
     people: options.people ?? { min: 2, max: 12 },
+    mascot: options.mascot,
     developmentOnly: options.developmentOnly,
     lineUp: options.lineUp,
     runs,

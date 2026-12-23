@@ -25,6 +25,50 @@ Feature: The result screen
       When the show ends
       Then every part is there from the start, the buttons ready to press
       And no confetti falls
+      And the mascot is sheepish already, and the others are glad
+
+  Rule: The mascot takes the news harder than anyone
+
+    Scenario: It beams at the ta-da, then sags with the trombone
+      When the show ends
+      Then the mascot is glad as the name lands
+      And it is alarmed, and sags a step further with each of the trombone's four notes
+      And it ends up sheepish
+
+    Scenario: The winner's photo gets a frame, with the mascot pinned to it
+      Given the app picked "Ben", who has a photo
+      When the show ends
+      Then Ben's photo is framed beside the mascot
+
+    Scenario: Without a photo the mascot stands in
+      Given the app picked "Ben", who has no photo
+      When the show ends
+      Then there is no frame, only the mascot
+
+    Scenario: A click makes it dizzy for a moment, without a sound
+      Given the sound is on
+      And the mascot has settled
+      When I click the mascot
+      Then it is dizzy, then sheepish again
+      And the click made no sound
+
+    Scenario: It is only a decoration
+      When the show ends
+      Then screen readers pass over the mascot, and it takes no focus
+
+  Rule: The others watch from the dark
+
+    Scenario: Everyone who got away is glad
+      Given "Anna", "Ben" and "Carla" are ticked, and "Carla" has a photo
+      When the show ends on "Ben"
+      Then a pair of eyes and Carla's photo watch from the bottom of the screen
+      And the eyes are glad once the name lands
+      And screen readers pass over them
+
+    Scenario: Every eye follows the pointer
+      Given the mascot has settled
+      When the pointer moves to the right
+      Then the mascot and the others look to the right
 
   Rule: A ta-da that deflates
 
@@ -46,20 +90,19 @@ Feature: The result screen
       When I choose "Run again"
       Then a new show starts with the same people and scenario
 
-    Scenario: Run again without the unlucky person
+    Scenario: The next job is for everyone but the winner
       Given "Anna", "Ben" and "Carla" are ticked
       And the result says "Lucky you, Ben 🎉"
-      When I choose "Run again without Ben"
-      Then "Ben" is unticked in the people list
-      And a new show starts with "Anna" and "Carla"
+      When I choose "Next job, without Ben"
+      Then I'm on the who's-in step, with "Anna" and "Carla" ticked
 
-    Scenario: Run again without Ben is disabled when the scenario needs more people
-      Given a scenario that needs at least 3 people
-      And the result for "Anna", "Ben" and "Carla" says "Lucky you, Ben 🎉"
-      Then "Run again without Ben" is disabled
-      And I'm told the scenario needs at least 3 people
+    Scenario: Two people both stay in for the next job
+      Given "Anna" and "Ben" are ticked
+      And the result says "Lucky you, Ben 🎉"
+      When I choose "Next job"
+      Then I'm on the who's-in step, with "Anna" and "Ben" ticked
 
-    Scenario: Change who's in
+    Scenario: A different show for the same people
       Given the result is showing
-      When I choose "Change who's in"
-      Then I'm on the who's-in step with the same people ticked
+      When I choose "Different show"
+      Then I'm picking a show, with the same people in

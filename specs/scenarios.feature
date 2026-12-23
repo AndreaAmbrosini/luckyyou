@@ -43,6 +43,7 @@ Feature: Scenarios
         | a minimum below 2 people                  |
         | a maximum above 12 people                 |
         | a minimum above its maximum               |
+        | a mood the mascot doesn't have            |
         | a development-only flag that isn't yes/no |
 
   Rule: Every show keeps the contract

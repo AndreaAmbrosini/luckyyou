@@ -265,6 +265,7 @@ export default defineScenario({
   description: 'Whoever crosses the line first gets the job.',
   still,
   people: { min: 2, max: 8 },
+  mascot: 'proud',
   lineUp,
   play: playTheRace,
 });
