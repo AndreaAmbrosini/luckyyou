@@ -7,6 +7,7 @@ import { HEAD_COUNT, type ChosenLook, type Scenario } from './scenario-kit/contr
 import { Header } from './screens/Header';
 import layout from './screens/layout.module.css';
 import { LineUp } from './screens/LineUp';
+import { MascotStage } from './screens/MascotStage';
 import { PickAShow, SURPRISE } from './screens/PickAShow';
 import { Result } from './screens/Result';
 import { ShowScreen, type Run } from './screens/ShowScreen';
@@ -196,60 +197,62 @@ export default function App({ scenarios = catalogue, curtain = true }: AppProps)
         musicVolume={settings.musicVolume}
         onMusicChange={changeSettings}
       />
-      {screen.name === 'whos-in' ? (
-        <WhosIn people={people} onNext={() => setScreen({ name: 'shows' })} />
-      ) : screen.name === 'line-up' ? (
-        <LineUp
-          lineUp={photoLineUp!}
-          names={ticked}
-          looks={screen.looks}
-          theme={screen.theme}
-          pinned={screen.pinned}
-          dealFrom={screen.dealFrom}
-          onThemeChange={(theme) => {
-            looks.changeTheme(screen.scenario, theme);
-            setScreen({ ...screen, theme });
-          }}
-          onDealFromChange={(dealFrom) => {
-            looks.changeDealFrom(screen.scenario, dealFrom);
-            setScreen({ ...screen, dealFrom });
-          }}
-          onLooksChange={(next, pinned) => {
-            looks.change(screen.scenario, next);
-            if (pinned !== screen.pinned) looks.changePins(screen.scenario, ticked, pinned);
-            setScreen({ ...screen, looks: next, pinned });
-          }}
-          onBack={() => setScreen({ name: 'shows' })}
-          onStart={() =>
-            start(screen.scenario, ticked, {
-              looks: screen.looks,
-              theme: screen.theme?.name,
-              opening: 'curtain',
-            })
-          }
-        />
-      ) : (
-        <PickAShow
-          names={ticked}
-          scenarios={scenarios}
-          lastScenario={settings.lastScenario}
-          chosen={chosen}
-          lastLineUp={chosen?.lineUp ? looks.isKept(chosen) : false}
-          surprise={surprising}
-          onChoose={(scenario) => {
-            setPicked(scenario.id);
-            setSurprise(false);
-          }}
-          onSurprise={() => setSurprise(true)}
-          onBack={() => setScreen({ name: 'whos-in' })}
-          onNext={next}
-          onStartSurprise={startSurprise}
-          onStartWithLastLineUp={(scenario) => {
-            changeSettings({ surprise: false });
-            startWithLastLineUp(scenario, 'curtain');
-          }}
-        />
-      )}
+      <MascotStage>
+        {screen.name === 'whos-in' ? (
+          <WhosIn people={people} onNext={() => setScreen({ name: 'shows' })} />
+        ) : screen.name === 'line-up' ? (
+          <LineUp
+            lineUp={photoLineUp!}
+            names={ticked}
+            looks={screen.looks}
+            theme={screen.theme}
+            pinned={screen.pinned}
+            dealFrom={screen.dealFrom}
+            onThemeChange={(theme) => {
+              looks.changeTheme(screen.scenario, theme);
+              setScreen({ ...screen, theme });
+            }}
+            onDealFromChange={(dealFrom) => {
+              looks.changeDealFrom(screen.scenario, dealFrom);
+              setScreen({ ...screen, dealFrom });
+            }}
+            onLooksChange={(next, pinned) => {
+              looks.change(screen.scenario, next);
+              if (pinned !== screen.pinned) looks.changePins(screen.scenario, ticked, pinned);
+              setScreen({ ...screen, looks: next, pinned });
+            }}
+            onBack={() => setScreen({ name: 'shows' })}
+            onStart={() =>
+              start(screen.scenario, ticked, {
+                looks: screen.looks,
+                theme: screen.theme?.name,
+                opening: 'curtain',
+              })
+            }
+          />
+        ) : (
+          <PickAShow
+            names={ticked}
+            scenarios={scenarios}
+            lastScenario={settings.lastScenario}
+            chosen={chosen}
+            lastLineUp={chosen?.lineUp ? looks.isKept(chosen) : false}
+            surprise={surprising}
+            onChoose={(scenario) => {
+              setPicked(scenario.id);
+              setSurprise(false);
+            }}
+            onSurprise={() => setSurprise(true)}
+            onBack={() => setScreen({ name: 'whos-in' })}
+            onNext={next}
+            onStartSurprise={startSurprise}
+            onStartWithLastLineUp={(scenario) => {
+              changeSettings({ surprise: false });
+              startWithLastLineUp(scenario, 'curtain');
+            }}
+          />
+        )}
+      </MascotStage>
     </div>
   );
 }

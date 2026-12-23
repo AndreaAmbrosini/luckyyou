@@ -7,6 +7,11 @@ const FAR = 220;
 
 const lessMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** What a glance can land on: a whole tile, else a control. */
 const seenAt = (at: EventTarget | null) =>
   at instanceof Element
@@ -18,11 +23,13 @@ const seenAt = (at: EventTarget | null) =>
  * something to look at: the tile or control under the pointer or, while
  * `chase`, the pointer itself. It writes `--look-x` and `--look-y` straight
  * to those elements, so a moving pointer never renders anything. Whoever is
- * looked at looks straight out. Returns `glance`, for a look at something else.
+ * looked at looks straight out; with nothing to look at, both go, and the
+ * eyes rest as they would without it. Returns `glance`, for a look at
+ * something else.
  */
 export function useGaze(room: RefObject<HTMLElement | null>, chase: boolean) {
-  const target = useRef<Element | null>(null);
-  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const target = useRef<Element | Point | null>(null);
+  const pointer = useRef<Point | null>(null);
   const chasing = useRef(chase);
   const frame = useRef(0);
   const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -30,9 +37,10 @@ export function useGaze(room: RefObject<HTMLElement | null>, chase: boolean) {
   const aim = useCallback(() => {
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
-      const seen = target.current?.isConnected ? target.current : null;
-      let to = chasing.current ? pointer.current : null;
-      if (!chasing.current && seen) to = middle(seen);
+      const at = target.current;
+      const seen = at instanceof Element && at.isConnected ? at : null;
+      let to = at instanceof Element ? seen && middle(seen) : at;
+      if (chasing.current) to = pointer.current;
       if (lessMotion()) to = null;
       const eyes = [...(room.current?.querySelectorAll<HTMLElement>('[data-eyes]') ?? [])];
       // Every place is read before anything is written, so the page is laid out once.
@@ -40,9 +48,14 @@ export function useGaze(room: RefObject<HTMLElement | null>, chase: boolean) {
         to && (chasing.current || !seen?.contains(each)) ? middle(each) : null,
       );
       eyes.forEach((each, index) => {
+        if (!to) {
+          each.style.removeProperty('--look-x');
+          each.style.removeProperty('--look-y');
+          return;
+        }
         const from = froms[index];
-        const x = to && from ? to.x - from.x : 0;
-        const y = to && from ? to.y - from.y : 0;
+        const x = from ? to.x - from.x : 0;
+        const y = from ? to.y - from.y : 0;
         const away = Math.hypot(x, y);
         const reach = Math.max(away, FAR);
         each.style.setProperty('--look-x', (x / reach).toFixed(2));
@@ -54,7 +67,7 @@ export function useGaze(room: RefObject<HTMLElement | null>, chase: boolean) {
   }, [room]);
 
   const glance = useCallback(
-    (at: Element | null) => {
+    (at: Element | Point | null) => {
       target.current = at;
       clearTimeout(rest.current);
       rest.current = setTimeout(() => {

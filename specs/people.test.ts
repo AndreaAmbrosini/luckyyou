@@ -55,7 +55,8 @@ const marked = () =>
     return box.closest('label')!.textContent;
   });
 
-const eyes = () => [...document.querySelectorAll<HTMLElement>('[data-eyes]')];
+/** Everyone's on the list, not the mascot's. */
+const eyes = () => [...document.querySelectorAll<HTMLElement>('main [data-eyes]')];
 const moods = () => eyes().map((each) => each.querySelector('svg')?.dataset.mood);
 /** Where each pair looks across: -1 left, 0 straight out, 1 right. */
 const looks = () =>

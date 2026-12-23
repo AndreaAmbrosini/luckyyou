@@ -7,6 +7,10 @@
 
 .page {
   --side: 3rem;
+  /* The bar's height, the mascot's in front of its left end, and the width the bar leaves it. */
+  --bar: 7rem;
+  --mascot: 11.25rem;
+  --mascot-room: calc(var(--mascot) * 0.85);
 
   display: flex;
   flex-direction: column;
@@ -30,6 +34,21 @@
 @media (width < 70rem) {
   .page {
     --side: 1.5rem;
+  }
+}
+
+/* Under 736 px tall, as at 1280 × 720, a lower bar. */
+@media (height < 46rem) {
+  .page {
+    --bar: 5.75rem;
+    --mascot: 9.5rem;
+  }
+}
+
+/* Under 960 px wide, as at 800 × 600, a smaller mascot. */
+@media (width < 60rem) {
+  .page {
+    --mascot: 6.5rem;
   }
 }
 
@@ -92,18 +111,25 @@
 
 /*
  * A panel along the bottom, edge to edge: the way back on the left, the main
- * button on the right, one row. Short of room, it folds (Bar.tsx).
+ * button on the right, one row. Short of room, it folds (Bar.tsx). The mascot
+ * stands before all of it (MascotStage.module.css).
  */
 .bar {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: 0.75rem 1.25rem;
-  min-height: 7rem;
+  min-height: var(--bar);
   margin: 0 calc(-1 * var(--side));
-  padding: 1rem var(--side);
+  padding: 1rem var(--side) 1rem calc(var(--side) + var(--mascot-room));
   border-top: var(--line-thin) solid var(--color-edge);
   background-color: var(--color-panel);
+}
+
+/* No room for the mascot, or it stands on top of the bar. */
+.bar[data-fold~='mascot'],
+.bar:has(~ [data-big='true']) {
+  padding-left: var(--side);
 }
 
 /* Pushed right by a margin, so what doesn't fit spills out on the right, where useFold sees it. */
@@ -169,10 +195,8 @@
   font-size: var(--size-lead);
 }
 
-/* Under 736 px tall, as at 1280 × 720, a lower bar. */
 @media (height < 46rem) {
   .bar {
-    min-height: 5.75rem;
     padding-block: 0.75rem;
   }
 }

@@ -14,10 +14,11 @@ export interface BarProps {
 }
 
 /**
- * Short of room, the bar folds (layout.module.css): its status goes, the way
+ * Short of room, the bar folds (layout.module.css): the mascot at its left end
+ * leaves first (MascotStage.module.css), then its status goes, the way
  * back down to its arrow, the buttons smaller, and only then a second row.
  */
-const FOLDS = ['say', 'back', 'small', 'wrap'];
+const FOLDS = ['mascot', 'say', 'back', 'small', 'wrap'];
 
 /** The bar along the bottom of every step before the show. */
 export function Bar({ back, children, inert }: BarProps) {

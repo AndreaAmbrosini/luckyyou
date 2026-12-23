@@ -14,10 +14,12 @@ import { HEAD_COUNT } from '../scenario-kit/contract';
 import { Button } from '../ui/Button';
 import { Eyes, type EyesMood } from '../ui/Eyes';
 import { ArrowRightIcon, CameraIcon, CheckIcon, CrossIcon, PlusIcon, TrashIcon } from '../ui/icons';
+import type { MascotMood } from '../ui/Mascot';
 import { useFitText } from '../ui/useFitText';
 import { useGaze } from '../ui/useGaze';
 import { Bar } from './Bar';
 import layout from './layout.module.css';
+import { useMascot } from './MascotStage';
 import styles from './WhosIn.module.css';
 
 // One empty list, so clearing what's already clear changes nothing.
@@ -95,6 +97,7 @@ export function WhosIn({ people, onNext }: WhosInProps) {
     setHighlight(check.existing);
     if (check.add.length === 0) return;
     for (const name of check.add) people.add(name);
+    mascot.cheer();
     setFresh(check.add);
     // What's left is what can still join once shortened.
     setDraft(check.tooLong.join(', '));
@@ -154,6 +157,10 @@ export function WhosIn({ people, onNext }: WhosInProps) {
   const enough = list.length >= HEAD_COUNT.min;
   const heading = enough ? "Who's in today?" : "Who's on the team?";
   const reason = barReason(names, ticked);
+  const mascot = useMascot(
+    inRemoveMode ? 'alarmed' : draft || !enough ? 'curious' : moodFor(ticked),
+    !enough,
+  );
   // The fresh tiles pop one after another, in the order they appear.
   const freshOrder = names.filter((name) => isIn(fresh, name));
 
@@ -273,7 +280,9 @@ export function WhosIn({ people, onNext }: WhosInProps) {
                           checked={person.ticked}
                           aria-describedby={sitsOut(person) ? `${wonId}-${index}` : undefined}
                           onChange={(event) => {
-                            glance(event.currentTarget.closest('[data-tile]'));
+                            const tile = event.currentTarget.closest('[data-tile]');
+                            glance(tile);
+                            mascot.nod(tile);
                             people.toggle(person.name);
                             setHighlight(NONE);
                             setFresh(NONE);
@@ -383,9 +392,17 @@ export function WhosIn({ people, onNext }: WhosInProps) {
   );
 
   function tickAll(ticked: boolean) {
+    mascot.nod();
     people.tickAll(ticked);
     setFresh(NONE);
   }
+}
+
+/** What the mascot makes of today's count. */
+function moodFor(ticked: number): MascotMood {
+  if (ticked === 0) return 'asleep';
+  if (ticked < HEAD_COUNT.min) return 'sheepish';
+  return ticked > HEAD_COUNT.max ? 'alarmed' : 'proud';
 }
 
 /** Won earlier today, and not ticked back in. */
