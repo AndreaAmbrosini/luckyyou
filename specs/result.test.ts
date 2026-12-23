@@ -203,9 +203,11 @@ describeSpec(await loadFeature('./result.feature'), ({ Rule }) => {
     RuleScenario('A different show for the same people', ({ Given, When, Then }) => {
       Given('the result is showing', () => resultFor(ANNA_BEN_CARLA, 'Carla', fakeScenario()));
       When('I choose {string}', (_, button: string) => choose(button));
-      Then("I'm picking a show, with the same people in", () => {
+      Then("I'm picking a show, with the same people in", async () => {
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pick a show');
-        for (const name of ANNA_BEN_CARLA) expect(screen.getByText(name)).toBeInTheDocument();
+        expect(screen.getByText('3 in')).toBeInTheDocument();
+        await choose("Who's in");
+        expect(tickedNames()).toEqual(ANNA_BEN_CARLA);
       });
     });
   });

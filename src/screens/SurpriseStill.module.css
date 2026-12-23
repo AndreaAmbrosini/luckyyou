@@ -2,6 +2,7 @@
 .picture {
   position: absolute;
   inset: 0;
+  container-type: size;
   overflow: hidden;
   background-color: var(--color-ink);
 }
@@ -27,16 +28,24 @@
   stroke-linejoin: round;
 }
 
-/* In the gap at the curtain's hem, which stays in view however low the picture is. */
+/* In the curtain's gap. */
 .eyes {
   position: absolute;
-  bottom: 3%;
+  bottom: 14%;
   left: 39%;
   width: 22%;
   color: var(--color-paper);
 }
 
+/* On a ticket one place wide, over its label. */
+@container (aspect-ratio < 2.4) {
+  .eyes {
+    bottom: 36%;
+  }
+}
+
 .picture[data-big] .eyes {
+  bottom: 3%;
   left: 37%;
   width: 26%;
 }
@@ -47,11 +56,7 @@
   visibility: hidden;
 }
 
-.half {
-  transform-box: view-box;
-}
-
-/* Each half gathers to its own side of the stage. */
+/* Each half gathers to its own side of the stage: the right one is drawn mirrored. */
 @media (prefers-reduced-motion: no-preference) {
   .parting {
     animation: shown 0.45s;
@@ -59,10 +64,6 @@
 
   .parting .half {
     animation: gather 0.45s cubic-bezier(0.5, 0, 0.3, 1) forwards;
-  }
-
-  .parting .half:last-child {
-    transform-origin: 640px 0;
   }
 
   .picture[data-big] .eyes {

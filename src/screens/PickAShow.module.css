@@ -31,22 +31,28 @@
   min-height: 0;
 }
 
-/* 16 : 9, and lower where a long name needs the room. */
+/* The pelmet's scallops show the frame's own strip, so they leave the picture's top in view. */
 .frame {
   position: relative;
+  display: flex;
+  flex-direction: column;
   flex-shrink: 1;
-  aspect-ratio: 16 / 9;
   min-height: 0;
+  padding-top: 3.4%;
   margin-top: 0.5rem;
   border: var(--line-bold) solid var(--color-marigold);
   border-radius: var(--radius-panel);
+  background-color: var(--color-tomato-deep);
 }
 
+/* 16 : 9, and lower where a long name needs the room. */
 .picture {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
   overflow: hidden;
-  border-radius: calc(var(--radius-panel) - var(--line-bold));
+  border-radius: 0 0 calc(var(--radius-panel) - var(--line-bold))
+    calc(var(--radius-panel) - var(--line-bold));
   background-color: var(--color-ink);
 }
 
@@ -62,10 +68,11 @@
 /* It hangs in front of the frame, a little wider and higher than it. */
 .pelmet {
   position: absolute;
-  top: -1rem;
+  top: 0;
   left: -0.75rem;
   width: calc(100% + 1.5rem);
   fill: var(--color-tomato);
+  translate: 0 -38%;
   stroke: var(--color-ink);
   stroke-width: 5;
   stroke-linejoin: round;
@@ -307,7 +314,8 @@
   }
 
   .poster,
-  .frame {
+  .frame,
+  .picture {
     min-height: auto;
   }
 

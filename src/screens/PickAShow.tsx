@@ -228,8 +228,10 @@ function Poster({
   const id = useId();
   return (
     <section className={styles.poster} aria-labelledby={id}>
-      <div className={styles.frame} data-frame>
-        <div className={styles.picture}>{children}</div>
+      <div className={styles.frame}>
+        <div className={styles.picture} data-frame>
+          {children}
+        </div>
         <svg className={styles.pelmet} viewBox="0 0 640 48" aria-hidden="true">
           <path d={PELMET} />
         </svg>
