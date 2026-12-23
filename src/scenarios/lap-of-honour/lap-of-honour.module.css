@@ -1,0 +1,278 @@
+/* The cat's fills and lines. */
+.fur {
+  fill: var(--color-ink-soft);
+}
+
+.furLine {
+  fill: none;
+  stroke: var(--color-ink-soft);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sock {
+  fill: var(--color-paper);
+  stroke: var(--color-ink);
+}
+
+.sockFill {
+  fill: var(--color-paper);
+}
+
+.sockLine {
+  fill: none;
+  stroke: var(--color-paper);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.outline {
+  fill: var(--color-ink);
+  stroke: var(--color-ink);
+  stroke-linejoin: round;
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.whisker {
+  fill: none;
+  stroke: var(--color-paper);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ink {
+  fill: var(--color-ink);
+}
+
+.eye {
+  fill: var(--color-sun);
+  stroke: var(--color-ink);
+  stroke-linejoin: round;
+}
+
+.pink {
+  fill: var(--color-pink);
+  stroke: var(--color-ink);
+  stroke-linejoin: round;
+}
+
+.mouth {
+  fill: var(--color-tomato);
+  stroke: var(--color-ink);
+  stroke-linejoin: round;
+}
+
+/* The flat shadow on each part's lower left. */
+.shade {
+  fill: var(--color-ink);
+  fill-opacity: 0.18;
+}
+
+/* The room and the sofas, in colours nobody on them wears, nor the cat. */
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 720px;
+  overflow: visible;
+}
+
+.wall {
+  fill: var(--color-bark);
+}
+
+.floor {
+  fill: var(--color-skin-4);
+}
+
+.sofa {
+  fill: var(--color-sea);
+  stroke: var(--color-ink);
+}
+
+.paper {
+  fill: var(--color-paper);
+  stroke: var(--color-ink);
+}
+
+.paperFill {
+  fill: var(--color-paper);
+}
+
+.paperLine {
+  fill: none;
+  stroke: var(--color-paper);
+  stroke-linecap: round;
+}
+
+.halo {
+  fill: none;
+  stroke: var(--color-paper);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.night {
+  fill: var(--color-ink-soft);
+  stroke: var(--color-ink);
+}
+
+.nightFill {
+  fill: var(--color-ink-soft);
+}
+
+.sun {
+  fill: var(--color-sun);
+  stroke: var(--color-ink);
+}
+
+.lampLight {
+  fill: var(--color-sun);
+  fill-opacity: 0.35;
+}
+
+.portrait {
+  fill: var(--color-mint);
+  stroke: var(--color-ink);
+}
+
+.tomato {
+  fill: var(--color-tomato);
+  stroke: var(--color-ink);
+  stroke-linejoin: round;
+}
+
+.tomatoFill {
+  fill: var(--color-tomato);
+}
+
+.mint {
+  fill: var(--color-mint);
+  stroke: var(--color-ink);
+}
+
+.mintLine {
+  fill: none;
+  stroke: var(--color-mint);
+  stroke-linecap: round;
+}
+
+.sunLine {
+  fill: none;
+  stroke: var(--color-sun);
+  stroke-linecap: round;
+}
+
+.orange {
+  fill: var(--color-orange);
+  stroke: var(--color-ink);
+  stroke-linejoin: round;
+}
+
+.barkFill {
+  fill: var(--color-bark);
+  stroke: var(--color-ink);
+}
+
+/* Someone on the sofa: a box the size of their head, their lap below it. */
+.person {
+  position: absolute;
+}
+
+.upper {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 132%;
+}
+
+.figure {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.shirt {
+  fill: var(--shirt);
+  stroke: var(--color-ink);
+}
+
+.shirtFill {
+  fill: var(--shirt);
+}
+
+.skin {
+  fill: var(--skin);
+  stroke: var(--color-ink);
+}
+
+.sea {
+  fill: var(--color-sky);
+  stroke: var(--color-ink);
+}
+
+.shark {
+  fill: var(--color-shark);
+  stroke: var(--color-ink);
+}
+
+.bark {
+  fill: var(--color-skin-2);
+  stroke: var(--color-ink);
+}
+
+.shoe {
+  fill: var(--color-paper);
+  stroke: var(--color-ink);
+}
+
+.mark {
+  position: absolute;
+  overflow: visible;
+}
+
+/* The cat is dark already, so its shadow is a little stronger. */
+.catShade {
+  fill: var(--color-ink);
+  fill-opacity: 0.35;
+}
+
+/* A name tag's middle top. */
+.holder {
+  position: absolute;
+  width: max-content;
+  translate: -50% 0;
+  transform-origin: 50% 0;
+}
+
+/* Lights out: a flat ink ring round a clear circle on whoever stays. */
+.dark {
+  --ring: 1600px;
+  position: absolute;
+  box-sizing: content-box;
+  width: calc(var(--hole) * 2);
+  height: calc(var(--hole) * 2);
+  border: var(--ring) solid var(--color-ink);
+  border-radius: 50%;
+  opacity: 0;
+  translate: -50% -50%;
+}
+
+/* The room and all in it, moved by its top left. */
+.layer[data-part='world'] {
+  transform-origin: 0 0;
+}
