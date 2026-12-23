@@ -185,6 +185,13 @@ Feature: The Line-up
       When a theme is chosen
       Then the show draws every look in it, so it can dress everyone for it
 
+    Scenario: A Line-up left open overnight keeps who it was opened with
+      Given "Ben" won today, and a show's Line-up is open with "Anna", "Carla" and "Dario"
+      When I come back to it the next day
+      Then the Line-up still has "Anna", "Carla" and "Dario"
+      When I start the show
+      Then it plays with "Anna", "Carla" and "Dario"
+
     Scenario: The show is handed the theme
       Given a theme is chosen, by hand or by "Surprise"
       When I start the show

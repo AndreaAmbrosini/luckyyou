@@ -550,6 +550,23 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
       );
     });
 
+    RuleScenario('A double click goes one step', ({ Given, When, Then }) => {
+      const scenario = fakeScenario();
+      Given('{int} people are ticked', (_, count: number) => {
+        storeTicked(TEAM.slice(0, count));
+        renderApp({ scenarios: [scenario] });
+      });
+      When('I double-click {string}', async (_, button: string) => {
+        await choose(button);
+        // The second click lands on the next step's main button, in the same place.
+        fireEvent.click(mainButton(), { detail: 2 });
+      });
+      Then("I'm picking a show, and none has started", () => {
+        expect(heading()).toBe('Pick a show');
+        expect(scenario.runs).toHaveLength(0);
+      });
+    });
+
     RuleScenario('Ready says how many are in the running', ({ Given, Then }) => {
       Given('{int} people are ticked', (_, count: number) => {
         storeTicked(TEAM.slice(0, count), ['Zoe']);

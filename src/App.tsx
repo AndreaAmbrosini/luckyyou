@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { catalogue } from './catalogue/catalogue';
 import { useLooks, type DealFrom, type ThemeChoice } from './line-up/looks';
 import { usePeople } from './people/people';
@@ -29,6 +29,8 @@ type Screen =
   | {
       name: 'line-up';
       scenario: Scenario;
+      /** Who it was opened with: overnight, a winner is ticked again behind it. */
+      names: readonly string[];
       looks: Looks;
       theme: ThemeChoice | null;
       pinned: ReadonlySet<string>;
@@ -52,6 +54,11 @@ export default function App({ scenarios = catalogue, curtain = true }: AppProps)
   // Surprise me is chosen: as it was last started, until a show is clicked.
   const [surprise, setSurprise] = useState(settings.surprise);
   const looks = useLooks();
+
+  // Pick a show's pictures are fetched ahead, so its wall is never bare.
+  useEffect(() => {
+    for (const { still } of scenarios) new Image().src = still;
+  }, [scenarios]);
 
   const ticked = people.list.filter((person) => person.ticked).map((person) => person.name);
   // The show clicked, else the one played last time, else the first: of those that take today's count.
@@ -118,6 +125,7 @@ export default function App({ scenarios = catalogue, curtain = true }: AppProps)
       setScreen({
         name: 'line-up',
         scenario,
+        names: ticked,
         looks: looks.open(scenario, ticked),
         theme: looks.openTheme(scenario),
         pinned: looks.openPins(scenario, ticked),
@@ -203,7 +211,7 @@ export default function App({ scenarios = catalogue, curtain = true }: AppProps)
         ) : screen.name === 'line-up' ? (
           <LineUp
             lineUp={photoLineUp!}
-            names={ticked}
+            names={screen.names}
             looks={screen.looks}
             theme={screen.theme}
             pinned={screen.pinned}
@@ -218,12 +226,12 @@ export default function App({ scenarios = catalogue, curtain = true }: AppProps)
             }}
             onLooksChange={(next, pinned) => {
               looks.change(screen.scenario, next);
-              if (pinned !== screen.pinned) looks.changePins(screen.scenario, ticked, pinned);
+              if (pinned !== screen.pinned) looks.changePins(screen.scenario, screen.names, pinned);
               setScreen({ ...screen, looks: next, pinned });
             }}
             onBack={() => setScreen({ name: 'shows' })}
             onStart={() =>
-              start(screen.scenario, ticked, {
+              start(screen.scenario, screen.names, {
                 looks: screen.looks,
                 theme: screen.theme?.name,
                 opening: 'curtain',

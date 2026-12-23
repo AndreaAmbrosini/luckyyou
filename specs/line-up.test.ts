@@ -1,11 +1,12 @@
 import { loadFeature } from '@amiceli/vitest-cucumber';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { expect, vi } from 'vitest';
 import { discoverScenarios, validateScenario } from '../src/catalogue/discover';
 import { Lab } from '../src/lab/Lab';
+import { today } from '../src/people/people';
 import type { ChosenLook, LineUp, LineUpOption, LineUpTheme } from '../src/scenario-kit/contract';
 import { runShow } from '../src/scenario-kit/testing';
 import { looksKey, pinsKey, themeKey } from '../src/line-up/looks';
@@ -25,6 +26,7 @@ import {
   renderApp,
   resultHeading,
   showCard,
+  storePeople,
   storeTicked,
   TEAM,
 } from './support/app';
@@ -1195,6 +1197,41 @@ describeSpec(await loadFeature('./line-up.feature'), ({ Rule }) => {
         for (const each of drawn) expect(each.dataset.theme).toBe('beach');
       });
     });
+
+    RuleScenario(
+      'A Line-up left open overnight keeps who it was opened with',
+      ({ Given, When, Then }) => {
+        const scenario = themedShow();
+        Given(
+          `{string} won today, and a show's Line-up is open with {any}`,
+          async (_, winner: string, names: string) => {
+            storePeople([
+              ...quoted(names).map((name) => ({ name, ticked: true })),
+              { name: winner, ticked: false, wonOn: today() },
+            ]);
+            renderApp({ scenarios: [scenario] });
+            await moveOnToShows();
+            await pickShow(scenario.name);
+          },
+        );
+        When('I come back to it the next day', () => {
+          const tomorrow = new Date();
+          tomorrow.setDate(tomorrow.getDate() + 1);
+          vi.useFakeTimers({ now: tomorrow, toFake: ['Date'] });
+          fireEvent(document, new Event('visibilitychange'));
+        });
+        Then('the Line-up still has {any}', (_, names: string) => {
+          const cards = within(row()).getAllByRole('listitem');
+          expect(cards).toHaveLength(quoted(names).length);
+          quoted(names).forEach((name, index) => expect(cards[index]).toHaveTextContent(name));
+        });
+        When('I start the show', () => currentUser().click(startButton()));
+        Then('it plays with {any}', async (_, names: string) => {
+          await resultHeading();
+          expect(scenario.runs[0]!.names).toEqual(quoted(names));
+        });
+      },
+    );
 
     RuleScenario('The show is handed the theme', ({ Given, When, Then, And }) => {
       const scenario = themedShow();

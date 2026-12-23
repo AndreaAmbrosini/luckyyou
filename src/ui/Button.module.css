@@ -55,15 +55,6 @@
   font-weight: 900;
 }
 
-.quiet {
-  border-color: transparent;
-  background-color: transparent;
-  color: inherit;
-  font-size: var(--size-body);
-  text-decoration: underline;
-  text-underline-offset: 0.375rem;
-}
-
 .button[aria-disabled='true'],
 .button:disabled {
   border: var(--line) dashed var(--color-edge-strong);

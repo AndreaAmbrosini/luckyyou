@@ -63,6 +63,10 @@ Feature: The show
       When I double-click Start
       Then the curtain is still closed
 
+    Scenario: The key press that started the show doesn't skip
+      When I press Enter on the chosen show's ticket
+      Then the curtain is still closed
+
     Scenario: The keys that change the music don't skip
       Given the curtain is closed
       When I press the up arrow, the down arrow and M

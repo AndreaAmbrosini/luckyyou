@@ -270,6 +270,22 @@ describeSpec(await loadFeature('./show.feature'), ({ Rule }) => {
       Then('the curtain is still closed', () => expect(isClosed()).toBe(true));
     });
 
+    // e2e/curtain.spec.ts presses it for real: only there does the curtain hear the same key press.
+    RuleScenario("The key press that started the show doesn't skip", ({ When, Then }) => {
+      When("I press Enter on the chosen show's ticket", async () => {
+        closeCurtain([endlessShow().scenario]);
+        const used = new KeyboardEvent('keydown', {
+          key: 'Enter',
+          bubbles: true,
+          cancelable: true,
+        });
+        used.preventDefault();
+        fireEvent(document.body, used);
+        await pass(0.5);
+      });
+      Then('the curtain is still closed', () => expect(isClosed()).toBe(true));
+    });
+
     RuleScenario("The keys that change the music don't skip", ({ Given, When, Then, And }) => {
       const { scenario } = endlessShow();
       Given('the curtain is closed', () => closeCurtain([scenario]));

@@ -65,7 +65,7 @@ is in [tokens.css](src/styles/tokens.css).
   In remove mode: raised, a round tomato ×, eyes wide.
 - **Add tile**: panel, two tiles wide: a plus, the field and a white "Add".
 - **Count pill**: "8 of 10 in", mint from 2 to 12 ticked, tomato otherwise.
-- **Buttons**: secondary on panel; outline unfilled; quiet as underlined text;
+- **Buttons**: secondary on panel; outline unfilled;
   "Done" in mint; disabled dashed, its reason beside it.
 - **Bar**: a panel along the bottom of every setup step: the way back left,
   the main button right, a status between, tomato-text when it

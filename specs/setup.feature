@@ -125,6 +125,11 @@ Feature: Setting up a pick
       When I open the app, go back from the shows, or go on to the next job from a result
       Then the main button has the keyboard focus each time, so Enter moves on to the shows
 
+    Scenario: A double click goes one step
+      Given 3 people are ticked
+      When I double-click "Next: pick a show"
+      Then I'm picking a show, and none has started
+
     Scenario: Ready says how many are in the running
       Given 8 people are ticked
       Then the bar says "8 in, 1 lucky winner."

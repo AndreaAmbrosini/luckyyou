@@ -109,9 +109,10 @@ export function ShowScreen({ run, onFinish, onCancel, music, onMusicChange }: Sh
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') cancel();
       else if (tune(event.key)) event.preventDefault();
-      // The key that started the show may still be held down.
+      // The key press that started the show may still be on its way here, or held down.
       else if (
         !started &&
+        !event.defaultPrevented &&
         !event.repeat &&
         !MUSIC_KEY.test(event.key) &&
         !PASSING_KEY.test(event.key)
