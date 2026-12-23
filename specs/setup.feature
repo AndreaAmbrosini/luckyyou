@@ -33,6 +33,15 @@ Feature: Setting up a pick
       Given a window over about 1460 by 920, as at 1920 by 1080
       Then everything on the steps before the show grows with the window, up to half as big again
 
+    Scenario: Who's in fits a phone
+      Given a 390 by 844 window and 10 people, one of them "Maria-Elena Ros"
+      Then the tiles stand two across, every name in whole words, clear of its tick box and its eyes
+      And the middle scrolls, down to the add field, between the header and the bar
+
+    Scenario: A full team fits without scrolling
+      Given a 1280 by 720 window and 13 or 14 people
+      Then every tile and the add field are in view
+
   Rule: Moving on needs 2 to 12 ticked people
 
     Scenario Outline: Moving on with <ticked> ticked

@@ -1,6 +1,6 @@
 import { loadFeature } from '@amiceli/vitest-cucumber';
 import { readFileSync } from 'node:fs';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, vi } from 'vitest';
 import {
   addField,
@@ -73,6 +73,8 @@ const theRace = () => {
 };
 
 const css = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+/** What Who's in changes on a phone: the last rules in its stylesheet. */
+const phoneRules = () => css('../src/screens/WhosIn.module.css').split('@media (width < 40rem)')[1];
 const header = () => screen.getByRole('banner');
 /** Whether `element` is folded away: out of the row, and still read out. */
 const foldedAway = (element: Element) => getComputedStyle(element).position === 'absolute';
@@ -294,6 +296,42 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
           );
         },
       );
+    });
+
+    // jsdom has no layout: e2e/whos-in.spec.ts measures the tiles in real
+    // windows. In the next two: what that measuring leans on.
+    const tiles = (count: number) => {
+      storeTicked(TEAM.slice(0, count));
+      renderApp();
+      const items = within(screen.getByRole('region', { name: 'Team' })).getAllByRole('listitem');
+      expect(items).toHaveLength(count + 1);
+      expect(within(items.at(-1)!).getByRole('textbox')).toBe(addField());
+      cleanup();
+    };
+
+    RuleScenario("Who's in fits a phone", ({ Given, Then, And }) => {
+      Given('a 390 by 844 window and 10 people, one of them "Maria-Elena Ros"', () => tiles(10));
+      Then(
+        'the tiles stand two across, every name in whole words, clear of its tick box and its eyes',
+        () => {
+          expect(phoneRules()).toMatch(/\.grid \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+        },
+      );
+      And('the middle scrolls, down to the add field, between the header and the bar', () => {
+        expect(phoneRules()).toMatch(/\.main \{[^}]*overflow-y: auto/);
+      });
+    });
+
+    RuleScenario('A full team fits without scrolling', ({ Given, Then }) => {
+      Given('a 1280 by 720 window and 13 or 14 people', () => {
+        tiles(13);
+        tiles(14);
+      });
+      Then('every tile and the add field are in view', () => {
+        expect(css('../src/screens/WhosIn.module.css')).toMatch(
+          /@media \(height < 46rem\) \{\s+\.tile,\s+\.add \{\s+min-height: 5\.25rem/,
+        );
+      });
     });
   });
 
