@@ -22,11 +22,6 @@ const NONE: readonly string[] = [];
 
 export interface WhosInProps {
   people: People;
-  /** The job today's pick is for, as typed; empty when nobody said. */
-  prize: string;
-  onPrizeChange(prize: string): void;
-  /** Straight from a result, for the next job: the prize is asked for first. */
-  nextJob: boolean;
   onNext(): void;
 }
 

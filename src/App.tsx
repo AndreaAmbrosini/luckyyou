@@ -23,8 +23,7 @@ interface Start {
 }
 
 type Screen =
-  /** `nextJob`: straight from a result, so the prize is asked for afresh. */
-  | { name: 'whos-in'; nextJob?: boolean }
+  | { name: 'whos-in' }
   | { name: 'shows' }
   | {
       name: 'line-up';
@@ -103,7 +102,6 @@ export default function App({ scenarios = catalogue, curtain = true }: AppProps)
         looks,
         theme,
         seed: newSeed(),
-        prize: settings.prize.trim(),
         opening: curtain ? opening : undefined,
         muted: settings.muted,
         music: musicLevel(settings),
@@ -176,8 +174,7 @@ export default function App({ scenarios = catalogue, curtain = true }: AppProps)
         onNextJob={() => {
           // Two can't lose one and still have a pick.
           if (run.names.length > HEAD_COUNT.min) people.won(run.unlucky);
-          changeSettings({ prize: '' });
-          setScreen({ name: 'whos-in', nextJob: true });
+          setScreen({ name: 'whos-in' });
         }}
         onDifferentShow={() => setScreen({ name: 'shows' })}
       />
@@ -200,13 +197,7 @@ export default function App({ scenarios = catalogue, curtain = true }: AppProps)
         onMusicChange={changeSettings}
       />
       {screen.name === 'whos-in' ? (
-        <WhosIn
-          people={people}
-          prize={settings.prize}
-          onPrizeChange={(prize) => changeSettings({ prize })}
-          nextJob={screen.nextJob ?? false}
-          onNext={() => setScreen({ name: 'shows' })}
-        />
+        <WhosIn people={people} onNext={() => setScreen({ name: 'shows' })} />
       ) : screen.name === 'line-up' ? (
         <LineUp
           lineUp={photoLineUp!}

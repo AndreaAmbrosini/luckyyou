@@ -23,8 +23,6 @@ export interface Run {
   /** The theme from the Line-up; the lab may leave it out, and it comes from the seed. */
   readonly theme?: string;
   readonly seed: number;
-  /** The job the pick is for; empty when nobody said. */
-  readonly prize?: string;
   /**
    * How the show opens: behind a curtain that names it, or one that keeps a
    * surprise until the last moment. None for a run again and in the lab.
