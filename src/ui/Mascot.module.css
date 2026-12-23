@@ -211,13 +211,13 @@
 
 /* Each ribbon is drawn twice, behind the face and in front, and one of the two is folded away. */
 .left.behind {
-  transform: translate(calc(-1 * var(--out)), var(--hold)) rotate(var(--left-turn))
-    scaleY(calc(1 - var(--front)));
+  transform: translate(calc(-1 * var(--out)), var(--hold))
+    rotate(calc(var(--left-turn) * (1 - var(--droop, 0)))) scaleY(calc(1 - var(--front)));
 }
 
 .right.behind {
-  transform: translate(var(--out), var(--hold)) rotate(var(--right-turn))
-    scaleY(calc(1 - var(--front)));
+  transform: translate(var(--out), var(--hold))
+    rotate(calc(var(--right-turn) * (1 - var(--droop, 0)))) scaleY(calc(1 - var(--front)));
 }
 
 .left.inFront {

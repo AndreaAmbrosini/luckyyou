@@ -65,6 +65,7 @@ function Eye({ side }: { side: Side }) {
  * ribbons, which are its arms. Moods blend into each other, and it breathes
  * and blinks. It looks where `--look-x` and `--look-y` point, each -1 to 1,
  * set on it or on anything round it; without them, where its mood has it look.
+ * `--droop`, from 0 to 1, lets the ribbons behind it hang limp.
  */
 export function Mascot({ mood = 'proud', className }: MascotProps) {
   return (
