@@ -16,7 +16,7 @@ is in [tokens.css](src/styles/tokens.css).
 - One main button per screen, in tomato.
 - Click targets are at least `--target-min`. Keyboard focus shows as
   `--focus`, offset 3px; on the white sheet, in grape.
-- Header and bar keep to one row; short of room, they fold
+- Header and bar keep to one row, on a phone two; short of room, they fold
   ([setup.feature](specs/setup.feature)).
 
 ## Type
@@ -55,7 +55,8 @@ is in [tokens.css](src/styles/tokens.css).
   a mint check and what was chosen; the rest dashed.
 - **Eyes**: people are pairs of eyes in the dark, or their photo; the app
   never invents a face. Open, wide, shut or glad.
-- **Mascot**: a rosette with eyes, the app's host, never the winner.
+- **Mascot**: a rosette with eyes, the app's host, never the winner. It
+  stands at the bar's left end, big on a first visit, covering nothing.
   Wordless: its mood is in its eyes, brows, tilt and two ribbons, its arms.
   One reaction, then calm.
 - **Person tile**: four across, two on a phone, `--radius-person`: a check
@@ -91,10 +92,10 @@ ringed. "Shuffle everyone" is white, marigold while it offers a new
 theme's deal. Everyone stands on the theme's ground over sticker cards.
 
 **Sheet.** White from the right over the dimmed Line-up. An open view tab is
-ground, an open group marigold; chosen tiles marigold.
+ground; an open group and chosen tiles, marigold.
 
 **Show.** It opens behind tomato curtains under a marigold pelmet: a paper
-sign with the show's name over one dry line, eyes in the gap. Then the
+sign, the mascot its counterweight, eyes in the gap. Then the
 scenario owns the window ([show.feature](specs/show.feature)).
 
 **Result.** Stars round a tilted sticker card: "Lucky you," over the name in
@@ -104,8 +105,8 @@ along the bottom. No other words.
 
 ## Shows
 
-- Each show is drawn first for the usual head count in
-  [PRODUCT.md](PRODUCT.md), then checked at its smallest and largest.
+- Draw each show first for the usual head count in
+  [PRODUCT.md](PRODUCT.md), then check its smallest and largest.
 - Drawings use flat fills and ink outlines of 4 to 5 stage pixels.
 - Name tags are paper stickers with ink outline and text, straight,
   at least `--size-stage-tag-min`, never over another tag. They grow as fewer
@@ -114,8 +115,7 @@ along the bottom. No other words.
 - Captions are one at a time, top centre, in the display font at
   `--size-stage-caption` on a paper sticker.
 - People are cartoon heads with a mood and a cap, goggles or snorkel, handed
-  out per run, or their theme's costume. On land they wear a shirt and raise
-  their arms from the shoulders, and sweat when nervous. A show may cast
+  out per run, or their theme's costume. On land they wear a shirt, and sweat when nervous. A show may cast
   people as creatures: modern cartoons whose own faces carry the mood, shaded
   with ink at 18% on each part's lower left.
 - Movement that matters lasts at least 0.4 seconds, lights don't blink, and
