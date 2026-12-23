@@ -1,7 +1,8 @@
+import type { ShowMood } from '../scenario-kit/contract';
 import styles from './Mascot.module.css';
 
-export type MascotMood =
-  'proud' | 'glad' | 'alarmed' | 'asleep' | 'sheepish' | 'curious' | 'peeking' | 'dizzy';
+/** Dizzy is what a click does to it, so no show can have it. */
+export type MascotMood = ShowMood | 'dizzy';
 
 export interface MascotProps {
   mood?: MascotMood;
@@ -65,7 +66,8 @@ function Eye({ side }: { side: Side }) {
  * ribbons, which are its arms. Moods blend into each other, and it breathes
  * and blinks. It looks where `--look-x` and `--look-y` point, each -1 to 1,
  * set on it or on anything round it; without them, where its mood has it look.
- * `--droop`, from 0 to 1, lets the ribbons behind it hang limp.
+ * `--droop`, from 0 to 1, lets the ribbons behind it hang limp; `--outline`
+ * is thicker where its ribbons would be lost, as on a curtain of their colour.
  */
 export function Mascot({ mood = 'proud', className }: MascotProps) {
   return (

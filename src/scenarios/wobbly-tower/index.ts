@@ -17,5 +17,6 @@ export default defineScenario({
   description: 'Whoever topples it gets the job.',
   still,
   people: { min: 2, max: 12 },
+  mascot: 'alarmed',
   play: playWobblyTower,
 });

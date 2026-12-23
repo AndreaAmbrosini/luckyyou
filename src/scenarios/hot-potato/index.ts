@@ -13,5 +13,6 @@ export default defineScenario({
   description: "Whoever's holding it when it pops gets the job.",
   still,
   people: { min: 2, max: 12 },
+  mascot: 'sheepish',
   play: playHotPotato,
 });

@@ -16,5 +16,6 @@ export default defineScenario({
   description: 'Whoever wakes the dog gets the job.',
   still,
   people: { min: 2, max: 12 },
+  mascot: 'asleep',
   play: playDontWakeTheDog,
 });

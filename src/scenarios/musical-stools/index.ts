@@ -14,5 +14,6 @@ export default defineScenario({
   description: 'Last one standing gets the job.',
   still,
   people: { min: 2, max: 12 },
+  mascot: 'glad',
   play: playMusicalStools,
 });

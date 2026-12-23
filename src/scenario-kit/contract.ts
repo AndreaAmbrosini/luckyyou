@@ -10,6 +10,18 @@ export const HEAD_COUNT = { min: 2, max: 12 } as const;
 /** How long a show lasts, in seconds, at every head count it accepts. */
 export const SHOW_LENGTH = { min: 10, max: 30 } as const;
 
+/** What a show can have the app's mascot feel while it is the chosen one. */
+export const SHOW_MOODS = [
+  'proud',
+  'glad',
+  'alarmed',
+  'asleep',
+  'sheepish',
+  'curious',
+  'peeking',
+] as const;
+export type ShowMood = (typeof SHOW_MOODS)[number];
+
 /** How a scenario shows up in the picker. */
 export interface ScenarioMeta {
   /** Kebab-case, and the same as the scenario's folder name. */
@@ -25,6 +37,8 @@ export interface ScenarioMeta {
   readonly still: string;
   /** The head counts it can act out, within 2 to 12. */
   readonly people: { readonly min: number; readonly max: number };
+  /** What the app's mascot feels about it on Pick a show; curious, if it doesn't say. */
+  readonly mascot?: ShowMood;
   /** Listed in development and test builds only. */
   readonly developmentOnly?: boolean;
   /** A step before the show where each person's look is chosen (decision 0011). */

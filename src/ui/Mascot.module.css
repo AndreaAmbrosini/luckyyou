@@ -185,7 +185,7 @@
 .scallops {
   fill: var(--color-marigold);
   stroke: var(--color-ink);
-  stroke-width: 5;
+  stroke-width: var(--outline, 5);
   stroke-linejoin: round;
   transform: scale(var(--puff));
 }
@@ -198,7 +198,7 @@
 .ribbon {
   fill: var(--color-tomato);
   stroke: var(--color-ink);
-  stroke-width: 5;
+  stroke-width: var(--outline, 5);
   stroke-linejoin: round;
 }
 
