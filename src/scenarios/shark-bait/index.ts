@@ -13,5 +13,6 @@ export default defineScenario({
   description: 'The last one left in the water gets the job.',
   still,
   people: { min: 2, max: 12 },
+  mascot: 'alarmed',
   play: playSharkBait,
 });

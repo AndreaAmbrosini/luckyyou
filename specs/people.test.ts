@@ -1,6 +1,6 @@
 import { loadFeature } from '@amiceli/vitest-cucumber';
-import { screen, within } from '@testing-library/react';
-import { expect } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { expect, vi } from 'vitest';
 import {
   addField,
   addName,
@@ -9,15 +9,21 @@ import {
   currentUser,
   fillStorage,
   listNames,
+  mainButton,
+  nextJob,
   quoted,
   refusal,
   reload,
   renderApp,
+  resultHeading,
+  startShow,
   storePeople,
+  stubDraws,
   tickBox,
   tickedNames,
   toggle,
 } from './support/app';
+import { fakeScenario } from './support/fake-scenarios';
 import { describeSpec } from './support/spec';
 
 const FLAGS = ['🇮🇹', '🇫🇷', '🇯🇵', '🇧🇷', '🇳🇬', '🇨🇦'];
@@ -32,6 +38,44 @@ function storedPeople(text: string) {
 
 function givenList(text: string) {
   storePeople(storedPeople(text));
+  renderApp();
+}
+
+/** A show's result, on which the app picked `winner` of `names`. */
+async function won(names: readonly string[], winner: string) {
+  stubDraws(names.indexOf(winner));
+  await startShow(names, fakeScenario());
+  await resultHeading();
+}
+
+const marked = () =>
+  screen.queryAllByText('Won today').map((label) => {
+    const box = within(label.closest('li')!).getByRole('checkbox');
+    expect(box).toHaveAccessibleDescription('Won today');
+    return box.closest('label')!.textContent;
+  });
+
+/** Everyone's on the list, not the mascot's. */
+const eyes = () => [...document.querySelectorAll<HTMLElement>('main [data-eyes]')];
+const moods = () => eyes().map((each) => each.querySelector('svg')?.dataset.mood);
+/** Where each pair looks across: -1 left, 0 straight out, 1 right. */
+const looks = () =>
+  eyes().map((each) => Math.sign(Number(each.style.getPropertyValue('--look-x') || 0)));
+
+/**
+ * The list with its tiles in a row: jsdom has no layout, so this lays them
+ * out 300 px apart, each with its eyes in the middle, and the main button
+ * far to the right, below them.
+ */
+function sideBySide(names: readonly string[], out: readonly string[] = []) {
+  storePeople(names.map((name) => ({ name, ticked: !out.includes(name) })));
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const item = this.closest('li');
+    const index = item ? [...item.parentElement!.children].indexOf(item) : -1;
+    return index < 0
+      ? new DOMRect(2000, 600, 200, 60)
+      : new DOMRect(300 + index * 300, 200, 200, 80);
+  });
   renderApp();
 }
 
@@ -225,6 +269,181 @@ describeSpec(await loadFeature('./people.feature'), ({ Rule }) => {
       Then('nobody is ticked', () => {
         expect(tickedNames()).toEqual([]);
         expect(listNames()).toEqual(['Anna', 'Ben']);
+      });
+    });
+  });
+
+  Rule('Whoever won sits out the rest of the day', ({ RuleScenario }) => {
+    RuleScenario('A winner is out for today, and back in tomorrow', ({ Given, When, Then }) => {
+      Given(
+        `{any} are ticked, and {string} won today's first job`,
+        (_, names: string, winner: string) => won(quoted(names), winner),
+      );
+      When('I go on to the next job', () => nextJob());
+      Then('{string} is unticked', (_, name: string) => {
+        expect(tickBox(name)).not.toBeChecked();
+      });
+      When('I reload the page', () => {
+        reload();
+      });
+      Then('{string} is still unticked', (_, name: string) => {
+        expect(tickBox(name)).not.toBeChecked();
+      });
+      When('I open the app the next day', () => {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        vi.useFakeTimers({ now: tomorrow, toFake: ['Date'] });
+        reload();
+      });
+      Then('{string} is ticked', (_, name: string) => {
+        expect(tickBox(name)).toBeChecked();
+      });
+    });
+
+    RuleScenario('Ticking a winner brings them back', ({ Given, When, And, Then }) => {
+      Given(
+        `{any} are ticked, and {string} won today's first job`,
+        (_, names: string, winner: string) => won(quoted(names), winner),
+      );
+      When('I go on to the next job', () => nextJob());
+      And('I tick {string}', (_, name: string) => toggle(name));
+      Then('{string} is ticked, as if they had never won', (_, name: string) => {
+        expect(tickBox(name)).toBeChecked();
+        expect(localStorage.getItem('luckyyou:v1:people')).not.toContain('wonOn');
+      });
+    });
+
+    RuleScenario("A winner's tile says why they are out", ({ Given, When, Then }) => {
+      Given(
+        `{any} are ticked, and {string} won today's first job`,
+        (_, names: string, winner: string) => won(quoted(names), winner),
+      );
+      When('I go on to the next job', () => nextJob());
+      Then('only {string} is marked "Won today"', (_, name: string) => {
+        expect(marked()).toEqual([name]);
+      });
+      When('I tick {string}', (_, name: string) => toggle(name));
+      Then('nobody is marked "Won today"', () => {
+        expect(marked()).toEqual([]);
+      });
+    });
+  });
+
+  Rule('Everyone on the list is a pair of eyes', ({ RuleScenario }) => {
+    const straightOut = () => expect(looks()).toEqual([0, 0, 0]);
+    const goToBen = async () => {
+      await currentUser().hover(tickBox('Ben').closest('label')!);
+    };
+
+    RuleScenario("Whoever is in is awake, and whoever isn't sleeps", ({ Given, When, Then }) => {
+      Given('the list has {any}', (_, people: string) => givenList(people));
+      Then("Anna's eyes are open and Ben's are shut", () => {
+        expect(moods()).toEqual(['open', 'shut']);
+      });
+      When('I tick {string}', (_, name: string) => toggle(name));
+      Then("Ben's eyes are open", () => {
+        expect(moods()).toEqual(['open', 'open']);
+      });
+    });
+
+    RuleScenario('A saved photo takes the place of the eyes', ({ Given, Then }) => {
+      const photo = 'data:image/jpeg;base64,/9j/2Q==';
+      Given('the list has "Anna", with a photo, and "Ben"', () => {
+        storePeople([
+          { name: 'Anna', ticked: true, photo },
+          { name: 'Ben', ticked: true },
+        ]);
+        renderApp();
+      });
+      Then("Anna's photo button shows the photo, and Ben's a pair of eyes", () => {
+        const anna = screen.getByRole('button', { name: 'Change photo for Anna' });
+        expect(anna.querySelector('img')).toHaveAttribute('src', photo);
+        expect(anna.querySelector('[data-mood]')).toBeNull();
+        const ben = screen.getByRole('button', { name: 'Add photo for Ben' });
+        expect(ben.querySelector('img')).toBeNull();
+        expect(ben.querySelector('[data-mood="open"]')).not.toBeNull();
+      });
+    });
+
+    RuleScenario(
+      'Everyone looks at whoever was just ticked or unticked',
+      ({ Given, When, Then }) => {
+        Given('{any} are on the list, side by side', (_, names: string) =>
+          sideBySide(quoted(names)),
+        );
+        When('I untick {string} with the keyboard', async (_, name: string) => {
+          tickBox(name).focus();
+          await currentUser().keyboard(' ');
+        });
+        Then('"Anna" and "Ben" look right, at Carla', async () => {
+          expect(tickBox('Carla')).not.toBeChecked();
+          await waitFor(() => expect(looks()).toEqual([1, 1, 0]));
+        });
+      },
+    );
+
+    RuleScenario(
+      'Everyone looks at the tile or button under the pointer',
+      ({ Given, When, Then }) => {
+        Given('{any} are on the list, side by side', (_, names: string) =>
+          sideBySide(quoted(names)),
+        );
+        When("the pointer goes to Ben's tile", goToBen);
+        Then('"Anna" looks right and "Carla" left, and "Ben" looks straight out', () =>
+          waitFor(() => expect(looks()).toEqual([1, 0, -1])),
+        );
+        When('the pointer rests on nothing for a while', async () => {
+          await currentUser().hover(screen.getByRole('heading', { level: 1 }));
+        });
+        Then('everyone looks straight out again', () => waitFor(straightOut, { timeout: 4000 }));
+      },
+    );
+
+    RuleScenario('The main button makes everyone nervous', ({ Given, When, Then }) => {
+      Given(
+        '{any} are on the list, side by side, and {string} is out',
+        (_, names: string, out: string) => sideBySide(quoted(names), [out]),
+      );
+      When('the pointer goes to the main button', () => currentUser().hover(mainButton()));
+      Then('"Anna" and "Ben" stare at it, wide-eyed, and "Carla" sleeps on', async () => {
+        expect(moods()).toEqual(['wide', 'wide', 'shut']);
+        await waitFor(() => expect(looks()).toEqual([1, 1, 1]));
+      });
+      When('the pointer leaves it', () => currentUser().unhover(mainButton()));
+      Then('"Anna" and "Ben" calm down', () => {
+        expect(moods()).toEqual(['open', 'open', 'shut']);
+      });
+    });
+
+    RuleScenario('While removing, everyone watches the pointer', ({ Given, When, Then }) => {
+      Given(
+        '{any} are on the list, side by side, and {string} is out',
+        (_, names: string, out: string) => sideBySide(quoted(names), [out]),
+      );
+      When(
+        'I choose {string}, and the pointer moves left of them all',
+        async (_, button: string) => {
+          await choose(button);
+          fireEvent.pointerMove(document.body, { clientX: 10, clientY: 240 });
+        },
+      );
+      Then('all three are wide-eyed, looking left', async () => {
+        expect(moods()).toEqual(['wide', 'wide', 'wide']);
+        await waitFor(() => expect(looks()).toEqual([-1, -1, -1]));
+      });
+    });
+
+    RuleScenario('With less motion, the eyes stay put', ({ Given, And, When, Then }) => {
+      Given('the browser asks for less motion', () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: query === '(prefers-reduced-motion: reduce)',
+        }));
+      });
+      And('{any} are on the list, side by side', (_, names: string) => sideBySide(quoted(names)));
+      When("the pointer goes to Ben's tile", goToBen);
+      Then('everyone looks straight out', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        straightOut();
       });
     });
   });

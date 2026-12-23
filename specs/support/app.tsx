@@ -28,18 +28,21 @@ export const TEAM = [
 
 let user: UserEvent = userEvent.setup();
 let scenarios: readonly Scenario[] = [];
+let curtain = false;
 
 /** Starts the app fresh, on whatever this browser has stored. */
-export function renderApp(options: { scenarios?: readonly Scenario[] } = {}) {
+export function renderApp(options: { scenarios?: readonly Scenario[]; curtain?: boolean } = {}) {
   user = userEvent.setup();
   scenarios = options.scenarios ?? [];
-  return render(<App scenarios={scenarios} />);
+  // The curtain takes real seconds, so only the specs about it raise one.
+  curtain = options.curtain ?? false;
+  return render(<App scenarios={scenarios} curtain={curtain} />);
 }
 
 /** Unmounts the app and starts it again on the same storage and scenarios. */
 export function reload() {
   cleanup();
-  return renderApp({ scenarios });
+  return renderApp({ scenarios, curtain });
 }
 
 /** The user-event instance driving the app that renderApp started. */
@@ -88,6 +91,11 @@ export async function addName(text: string): Promise<void> {
 
 export async function choose(button: string): Promise<void> {
   await user.click(screen.getByRole('button', { name: button }));
+}
+
+/** The result's main button: back to Who's in, for the next job. */
+export async function nextJob(): Promise<void> {
+  await user.click(screen.getByRole('button', { name: /^Next job/ }));
 }
 
 export async function moveOnToShows(): Promise<void> {
@@ -144,6 +152,17 @@ export function mainButton(): HTMLElement {
 export async function pickShow(name: string): Promise<void> {
   await user.click(showCard(name));
   await user.click(mainButton());
+}
+
+/** The mascot, before the show, on the curtain or on the result. */
+export function mascot() {
+  const drawing = document.querySelector<SVGElement>('[data-mascot]')!;
+  return {
+    mood: drawing.dataset.mood,
+    big: drawing.closest<HTMLElement>('[data-big]')?.dataset.big === 'true',
+    /** What takes a click: the drawing, not the empty corners round it. */
+    drawing: drawing.querySelector(':scope > g')!,
+  };
 }
 
 /** The names of the show cards on the "Pick a show" step, in order; Surprise me isn't a show. */

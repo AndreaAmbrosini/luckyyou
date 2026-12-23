@@ -1,6 +1,6 @@
 import { loadFeature } from '@amiceli/vitest-cucumber';
 import { readFileSync } from 'node:fs';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, vi } from 'vitest';
 import {
   addField,
@@ -10,7 +10,9 @@ import {
   currentUser,
   fakeFullscreen,
   mainButton,
+  mascot,
   moveOnToShows,
+  nextJob,
   quoted,
   reload,
   renderApp,
@@ -21,6 +23,7 @@ import {
   stubDraws,
   TEAM,
   tickedNames,
+  toggle,
 } from './support/app';
 import { looksKey, themeKey } from '../src/line-up/looks';
 import type { LineUp } from '../src/scenario-kit/contract';
@@ -56,8 +59,8 @@ const barButtons = () =>
   within(bar())
     .getAllByRole('button')
     .map((button) => button.textContent);
-/** The panel under the shows, on the chosen one. */
-const chosenPanel = (name: string) => screen.getByRole('region', { name });
+/** The poster, on the chosen show. */
+const poster = (name: string) => screen.getByRole('region', { name });
 /** Whether `later` comes after `earlier` on the page. */
 const follows = (earlier: Node, later: Node) =>
   Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -72,6 +75,8 @@ const theRace = () => {
 };
 
 const css = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+/** What Who's in changes on a phone: the last rules in its stylesheet. */
+const phoneRules = () => css('../src/screens/WhosIn.module.css').split('@media (width < 40rem)')[1];
 const header = () => screen.getByRole('banner');
 /** Whether `element` is folded away: out of the row, and still read out. */
 const foldedAway = (element: Element) => getComputedStyle(element).position === 'absolute';
@@ -138,7 +143,7 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
               {
                 step: 'Pick a show',
                 status: null,
-                buttons: ["Who's in", 'Next: line up the hats'],
+                buttons: ["Who's in", 'Skip the line-up', 'Next: line up the hats'],
                 atTheBottom: true,
               },
               {
@@ -248,11 +253,11 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
         Then('the header and the bottom bar are one row each', () => {
           for (const { header, bar } of seen) {
             expect(header).toBe('tight logo chosen done later');
-            expect(bar).toBe('say back');
+            expect(bar).toBe('mascot say back');
           }
         });
         And(
-          'short of room, the logo goes down to its star, a done step to its check, a step to come to its number, a status away and the way back to its arrow',
+          'short of room, the logo goes down to its star, a done step to its check, a step to come to its number, the mascot and a status away and the way back to its arrow',
           () => {
             const [whosIn, shows, lineUp] = seen;
             expect(seen.map(({ word }) => word)).toEqual([true, true, true]);
@@ -293,6 +298,187 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
           );
         },
       );
+    });
+
+    // jsdom has no layout: e2e/whos-in.spec.ts measures the tiles in real
+    // windows. In the next two: what that measuring leans on.
+    const tiles = (count: number) => {
+      storeTicked(TEAM.slice(0, count));
+      renderApp();
+      const items = within(screen.getByRole('region', { name: 'Team' })).getAllByRole('listitem');
+      expect(items).toHaveLength(count + 1);
+      expect(within(items.at(-1)!).getByRole('textbox')).toBe(addField());
+      cleanup();
+    };
+
+    RuleScenario("Who's in fits a phone", ({ Given, Then, And }) => {
+      Given('a 390 by 844 window and 10 people, one of them "Maria-Elena Ros"', () => tiles(10));
+      Then(
+        'the tiles stand two across, every name in whole words, clear of its tick box and its eyes',
+        () => {
+          expect(phoneRules()).toMatch(/\.grid \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+        },
+      );
+      And('the middle scrolls, down to the add field, between the header and the bar', () => {
+        expect(phoneRules()).toMatch(/\.main \{[^}]*overflow-y: auto/);
+      });
+    });
+
+    RuleScenario('The header takes two rows on a phone', ({ Given, Then, And }) => {
+      const rules = () =>
+        css('../src/screens/Header.module.css').split('@media (width < 40rem)')[1];
+      Given('a 390 by 844 window', () => {
+        renderApp();
+      });
+      Then(
+        "the logo's star and the round buttons are on one row, and the steps on the next",
+        () => {
+          expect(rules()).toMatch(/\.header \.word \{[^}]*position: absolute/);
+          expect(rules()).toMatch(/\.steps \{[^}]*order: 1;[^}]*width: 100%/);
+        },
+      );
+      And('the music panel spans the header', () => {
+        expect(rules()).toMatch(/\.panel \{[^}]*left: 0;[^}]*width: auto/);
+      });
+    });
+
+    RuleScenario('A full team fits without scrolling', ({ Given, Then }) => {
+      Given('a 1280 by 720 window and 13 or 14 people', () => {
+        tiles(13);
+        tiles(14);
+      });
+      Then('every tile and the add field are in view', () => {
+        expect(css('../src/screens/WhosIn.module.css')).toMatch(
+          /@media \(height < 46rem\) \{\s+\.tile,\s+\.add \{\s+min-height: 5\.25rem/,
+        );
+      });
+    });
+  });
+
+  Rule('The mascot hosts every step before the show', ({ RuleScenario, RuleScenarioOutline }) => {
+    /** It is `mood`, soon: a reaction lasts a second or so. */
+    const becomes = (mood: string) =>
+      waitFor(() => expect(mascot().mood).toBe(mood), { timeout: 4000 });
+
+    RuleScenario('A first visit has it big, reading along', ({ Given, When, Then, And }) => {
+      Given('a first visit', () => void renderApp());
+      Then('the mascot is big and curious', () => {
+        expect(mascot()).toMatchObject({ big: true, mood: 'curious' });
+      });
+      When('I type {string}', async (_, names: string) => {
+        // jsdom has no layout: the field is up and to the left of the mascot.
+        vi.spyOn(HTMLInputElement.prototype, 'getBoundingClientRect').mockReturnValue(
+          new DOMRect(-600, -300, 400, 20),
+        );
+        await currentUser().type(addField(), names);
+      });
+      Then('it looks at what I type', () =>
+        waitFor(() => {
+          const { style } = mascot().drawing.closest<HTMLElement>('[data-eyes]')!;
+          expect(Number(style.getPropertyValue('--look-x'))).toBeLessThan(0);
+          expect(Number(style.getPropertyValue('--look-y'))).toBeLessThan(0);
+        }),
+      );
+      When('I press Enter', () => currentUser().keyboard('{Enter}'));
+      Then('it is glad, and no longer big', () => {
+        expect(mascot()).toMatchObject({ big: false, mood: 'glad' });
+      });
+      And('a moment later it is proud', () => becomes('proud'));
+    });
+
+    RuleScenarioOutline(
+      'It minds how many are in: <ticked> ticked',
+      ({ Given, Then }, { ticked, mood }) => {
+        Given('<ticked> of 14 people are ticked', () => {
+          storeTicked(TEAM.slice(0, Number(ticked)), TEAM.slice(Number(ticked)));
+          renderApp();
+        });
+        Then('the mascot is <mood>', () => expect(mascot().mood).toBe(mood));
+      },
+    );
+
+    RuleScenario('The first tick wakes it with a start', ({ Given, When, Then }) => {
+      Given('nobody is ticked', () => {
+        storeTicked([], ['Anna', 'Ben']);
+        renderApp();
+      });
+      When('I tick {string}', (_, name: string) => toggle(name));
+      Then('the mascot is alarmed, then sheepish', async () => {
+        expect(mascot().mood).toBe('alarmed');
+        await becomes('sheepish');
+      });
+    });
+
+    RuleScenario('Removing people alarms it', ({ Given, When, Then }) => {
+      Given('{int} people are ticked', (_, count: number) => {
+        storeTicked(TEAM.slice(0, count));
+        renderApp();
+      });
+      When('I press "Remove people"', () => choose('Remove people'));
+      Then('the mascot is alarmed', () => expect(mascot().mood).toBe('alarmed'));
+      When('I press "Done"', () => choose('Done'));
+      Then('the mascot is proud', () => expect(mascot().mood).toBe('proud'));
+    });
+
+    RuleScenario('It takes the chosen show to heart', ({ Given, When, Then }) => {
+      const moods: (string | undefined)[] = [];
+      Given('"Shark Bait" alarms the mascot, and "Hot Potato" doesn\'t say', () => {
+        storeTicked(['Anna', 'Ben']);
+        renderApp({
+          scenarios: [
+            fakeScenario({ name: 'Hot Potato' }),
+            fakeScenario({ name: 'Shark Bait', mascot: 'alarmed' }),
+          ],
+        });
+      });
+      When(
+        'I move on to the shows, and choose {string}, {string} and {string}',
+        async (_: unknown, ...shows: string[]) => {
+          await moveOnToShows();
+          for (const show of shows) {
+            await currentUser().click(showCard(show));
+            moods.push(mascot().mood);
+          }
+        },
+      );
+      Then('it is alarmed, then curious, then peeking between its ribbons', () => {
+        expect(moods).toEqual(['alarmed', 'curious', 'peeking']);
+      });
+    });
+
+    RuleScenario('A click makes it dizzy for a moment', ({ Given, When, Then, And }) => {
+      Given('a first visit', () => void renderApp());
+      When('I click the mascot', () => currentUser().click(mascot().drawing));
+      Then('it is dizzy, then curious again', async () => {
+        expect(mascot().mood).toBe('dizzy');
+        await becomes('curious');
+      });
+      And('the add field still has the keyboard focus', () => {
+        expect(addField()).toHaveFocus();
+      });
+    });
+
+    RuleScenario('It is only a decoration', ({ Given, Then, And }) => {
+      // jsdom has no layout: e2e/mascot.spec.ts measures it in real windows.
+      const stage = () => mascot().drawing.closest<HTMLElement>('[data-big]')!;
+      Given("any window from a phone's to 1920 by 1080, and a team of 1 to 18", () => {
+        storeTicked(TEAM);
+        renderApp();
+      });
+      Then('the mascot covers no control and no word', () => {
+        expect(getComputedStyle(stage()).pointerEvents).toBe('none');
+      });
+      And('where the bar has no room for it, it is gone', () => {
+        expect(getComputedStyle(stage()).visibility).toBe('visible');
+        cleanup();
+        shortOfRoom({ header: 'tight', bar: 'mascot' });
+        renderApp();
+        expect(getComputedStyle(stage()).visibility).toBe('hidden');
+      });
+      And('screen readers pass over it, and it takes no focus', () => {
+        expect(stage()).toHaveAttribute('aria-hidden', 'true');
+        expect(stage().querySelector('button, a, input, [tabindex]')).toBeNull();
+      });
     });
   });
 
@@ -340,7 +526,7 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
       const look = () => focused.push(document.activeElement === nextButton());
       Given('{int} people are ticked', (_, count: number) => storeTicked(TEAM.slice(0, count)));
       When(
-        `I open the app, go back from the shows, or choose "Change who's in" on a result`,
+        'I open the app, go back from the shows, or go on to the next job from a result',
         async () => {
           renderApp({ scenarios: [fakeScenario()] });
           look();
@@ -350,7 +536,7 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
           await moveOnToShows();
           await choose('Start Fake Show');
           await resultHeading();
-          await choose("Change who's in");
+          await nextJob();
           look();
         },
       );
@@ -362,6 +548,23 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
           expect(heading()).toBe('Pick a show');
         },
       );
+    });
+
+    RuleScenario('A double click goes one step', ({ Given, When, Then }) => {
+      const scenario = fakeScenario();
+      Given('{int} people are ticked', (_, count: number) => {
+        storeTicked(TEAM.slice(0, count));
+        renderApp({ scenarios: [scenario] });
+      });
+      When('I double-click {string}', async (_, button: string) => {
+        await choose(button);
+        // The second click lands on the next step's main button, in the same place.
+        fireEvent.click(mainButton(), { detail: 2 });
+      });
+      Then("I'm picking a show, and none has started", () => {
+        expect(heading()).toBe('Pick a show');
+        expect(scenario.runs).toHaveLength(0);
+      });
     });
 
     RuleScenario('Ready says how many are in the running', ({ Given, Then }) => {
@@ -396,57 +599,18 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
   });
 
   Rule("Pick a show follows Who's in", ({ RuleScenario }) => {
-    RuleScenario('The shows step names who is in', ({ Given, When, Then }) => {
+    RuleScenario('The shows step says how many are in', ({ Given, When, Then }) => {
       Given('{any} are ticked', (_, names: string) => {
         storeTicked(quoted(names), ['Dario']);
         renderApp({ scenarios: [fakeScenario()] });
       });
       When('I move on to the shows', moveOnToShows);
-      Then('I see that {int} are in: {any}', (_, count: number, names: string) => {
-        const line = screen.getByText(`${count} in`).parentElement!;
-        expect(line).toHaveTextContent(`${count} in ${quoted(names).join(', ')}`);
+      Then('{string} sits beside "Pick a show", and no names', (_, count: string) => {
+        const title = screen.getByRole('heading', { level: 1 }).parentElement!;
+        expect(within(title).getByText(count)).toBeInTheDocument();
+        expect(screen.queryByText(/Anna/)).toBeNull();
       });
     });
-
-    RuleScenario('Who is in sits beside the heading, however few', ({ Given, When, Then }) => {
-      // jsdom has no layout: e2e/frame.spec.ts measures the heading row in
-      // real windows. Here: the heading's group takes the row, so who is in
-      // has the room beside "Pick a show" however short the names are.
-      Given(
-        '2, 3 or 7 people are ticked, in an 800 by 600, 1366 by 768 or 1920 by 1080 window',
-        () => {
-          storeTicked(TEAM.slice(0, 2));
-          renderApp({ scenarios: [fakeScenario()] });
-        },
-      );
-      When('I move on to the shows', moveOnToShows);
-      Then(
-        'who is in sits beside "Pick a show", and the shows start no lower than with more names',
-        () => {
-          const group = screen.getByRole('heading', { level: 1 }).parentElement!;
-          expect(getComputedStyle(group).flexGrow).toBe('1');
-          expect(getComputedStyle(screen.getByText('2 in').parentElement!).flexBasis).toBe('20rem');
-        },
-      );
-    });
-
-    RuleScenario(
-      'Each name in the list keeps its own reading direction',
-      ({ Given, When, Then }) => {
-        Given('{any} are ticked', (_, names: string) => {
-          storeTicked(quoted(names), ['Dario']);
-          renderApp({ scenarios: [fakeScenario()] });
-        });
-        When('I move on to the shows', moveOnToShows);
-        Then('{any} each read in their own direction', (_, names: string) => {
-          const line = screen.getByText('3 in').parentElement!;
-          // dir="auto" sets each name's direction from its own first letter.
-          const isolated = [...line.querySelectorAll('[dir="auto"]')].map((el) => el.textContent);
-          expect(isolated.toSorted()).toEqual(quoted(names).toSorted());
-          expect(line.textContent).toBe(`3 in ${isolated.join(', ')}`);
-        });
-      },
-    );
 
     RuleScenario('Going back keeps the ticks', ({ Given, And, When, Then }) => {
       Given('{any} are ticked', (_, names: string) => {
@@ -459,6 +623,120 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
         expect(heading()).toBe("Who's in today?");
         expect(tickedNames()).toEqual(quoted(names));
       });
+    });
+  });
+
+  Rule('Pick a show is one big poster and a wall of small tickets', ({ RuleScenario }) => {
+    const potato = fakeScenario({
+      name: 'Hot Potato',
+      description: 'A bomb goes round the circle.',
+      still: '/stills/hot-potato.webp',
+    });
+    const wall = () => screen.getByRole('list', { name: 'Shows' });
+    const wallCss = () => css('../src/screens/PickAShow.module.css');
+
+    RuleScenario('The poster is the chosen show, big', ({ Given, Then, When }) => {
+      Given(
+        '{string}, described as {string}, is chosen',
+        async (_, name: string, description: string) => {
+          expect([potato.name, potato.description]).toEqual([name, description]);
+          storeTicked(TEAM.slice(0, 3));
+          renderApp({
+            scenarios: [potato, fakeScenario({ name: 'Shark Bait', still: '/stills/shark.webp' })],
+          });
+          await moveOnToShows();
+        },
+      );
+      Then('the poster shows its still, 16 : 9, its name and its description', () => {
+        const still = poster('Hot Potato').querySelector('img')!;
+        expect(still).toHaveAttribute('src', potato.still);
+        // The poster is named by the show's name; the still adds nothing to read out.
+        expect(still).toHaveAttribute('alt', '');
+        expect(getComputedStyle(still.closest('[data-frame]')!).aspectRatio).toBe('16 / 9');
+        expect(poster('Hot Potato')).toHaveTextContent(potato.description);
+      });
+      When('I choose {string}', (_, name: string) => currentUser().click(showCard(name)));
+      Then("a curtain parts on the poster, and it is Shark Bait's", () => {
+        const shark = poster('Shark Bait');
+        expect(shark.querySelector('img')).toHaveAttribute('src', '/stills/shark.webp');
+        expect(shark.querySelector('[data-parting]')).not.toBeNull();
+      });
+    });
+
+    RuleScenario("A ticket is the show's still with its name on it", ({ Given, Then, And }) => {
+      Given('a scenario named {string}, described as {string}', async () => {
+        storeTicked(TEAM.slice(0, 3));
+        renderApp({ scenarios: [potato] });
+        await moveOnToShows();
+      });
+      Then('its ticket is its still, with {string} on a label over it', (_, name: string) => {
+        const ticket = showCard('Hot Potato');
+        expect(ticket.querySelector('img')).toHaveAttribute('src', potato.still);
+        expect(ticket.querySelector('img')).toHaveAttribute('alt', '');
+        expect(getComputedStyle(within(ticket).getByText(name)).position).toBe('absolute');
+      });
+      And('its description is read out with it, and shown on the poster', () => {
+        expect(showCard('Hot Potato')).toHaveAccessibleDescription(potato.description);
+        expect(poster('Hot Potato')).toHaveTextContent(potato.description);
+      });
+    });
+
+    // jsdom has no layout: e2e/frame.spec.ts measures the tickets in real
+    // windows. Here: what that measuring leans on.
+    RuleScenario('Every ticket is in view without scrolling', ({ Given, Then, And }) => {
+      const openWall = async (count: number) => {
+        storeTicked(TEAM.slice(0, 3));
+        const names = Array.from({ length: count }, (_, i) => `Show ${i + 1}`);
+        renderApp({ scenarios: names.map((name) => fakeScenario({ name })) });
+        await moveOnToShows();
+      };
+      Given(
+        '{int} shows and Surprise me, in a 1280 by 720 or 1920 by 1080 window',
+        (_, count: number) => openWall(count),
+      );
+      Then('all 12 tickets are whole, in 4 rows of 3', () => {
+        expect(wall().children).toHaveLength(12);
+        expect(getComputedStyle(wall()).gridTemplateColumns).toContain('repeat(3,');
+        expect(wallCss()).toContain('--rows: 4;');
+      });
+      And('with 9 or 10 shows, Surprise me widens to fill the last row', async () => {
+        for (const [count, width] of [
+          [9, 'span 3'],
+          [10, 'span 2'],
+          [11, 'span 1'],
+        ] as const) {
+          cleanup();
+          await openWall(count);
+          const { gridColumn } = getComputedStyle(showCard('Surprise me').parentElement!);
+          expect(gridColumn).toContain(width);
+        }
+      });
+      And('with more shows than fit, the tickets scroll, and a row half in view says so', () => {
+        expect(getComputedStyle(wall()).overflowY).toBe('auto');
+        expect(wallCss()).toMatch(/:has\(> :nth-child\(13\)\) \{\s+--rows: 4\.5;/);
+      });
+    });
+
+    RuleScenario('A small window has two tickets across', ({ Given, Then, And }) => {
+      Given("an 800 by 600 window, or a phone's", () => {
+        expect(wallCss()).toContain('@media (width < 62rem) or (height < 38rem)');
+      });
+      Then('the tickets are two across, and scroll', () => {
+        expect(wallCss()).toContain('grid-template-columns: repeat(2, minmax(0, 1fr));');
+      });
+      And(
+        'on the phone the poster comes first and scrolls with them, over a bar that stays put',
+        async () => {
+          storeTicked(TEAM.slice(0, 3));
+          renderApp({ scenarios: [potato] });
+          await moveOnToShows();
+          const main = screen.getByRole('main');
+          expect(main).toContainElement(poster('Hot Potato'));
+          expect(main).toContainElement(wall());
+          expect(main).not.toContainElement(bar());
+          expect(follows(poster('Hot Potato'), wall())).toBe(true);
+        },
+      );
     });
   });
 
@@ -478,15 +756,9 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
         expect(showCard('Hot Potato')).toHaveAttribute('aria-pressed', 'false');
         expect(showCard('Hot Potato').querySelector('[data-check]')).toBeNull();
       });
-      And(
-        'under the shows, a panel names it, says how many people it takes, and that Start plays it at once',
-        () => {
-          const panel = chosenPanel('Shark Bait');
-          expect(follows(showCard('Shark Bait'), panel)).toBe(true);
-          expect(panel).toHaveTextContent('Takes 2 to 12 people. You have 3.');
-          expect(panel).toHaveTextContent('No line-up: it starts as soon as you press Start.');
-        },
-      );
+      And('the poster names it', () => {
+        expect(poster('Shark Bait')).toHaveTextContent(sharkBait.description);
+      });
       And("the show hasn't started", () => {
         expect(hotPotato.runs).toEqual([]);
         expect(sharkBait.runs).toEqual([]);
@@ -531,11 +803,11 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
             await moveOnToShows();
           },
         );
-        When('the focus is on a card and I press the right or the left arrow', () => {
+        When('the focus is on a ticket and I press the right or the left arrow', () => {
           showCard('Hot Potato').focus();
         });
         Then(
-          'the focus moves to the next or the previous card, round from the last to the first, skipping none',
+          'the focus moves to the next or the previous ticket, round from the last to the first, skipping none',
           async () => {
             const seen: (string | null | undefined)[] = [];
             for (const key of ['Right', 'Right', 'Right', 'Left', 'Left', 'Left']) {
@@ -552,7 +824,40 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
             ]);
           },
         );
-        When("I press Enter on a show's card", async () => {
+        When('I press the down or the up arrow', () => {
+          // A stand-in for the layout jsdom hasn't: two tickets across, Surprise me two wide.
+          const places = {
+            'Ant Hill': [0, 0, 100],
+            'Hot Potato': [110, 0, 100],
+            'Shark Bait': [0, 60, 100],
+            'Surprise me': [0, 120, 210],
+          };
+          for (const [name, [x, y, width]] of Object.entries(places)) {
+            vi.spyOn(showCard(name), 'getBoundingClientRect').mockReturnValue(
+              new DOMRect(x, y, width, 50),
+            );
+          }
+          showCard('Hot Potato').focus();
+        });
+        Then(
+          "the focus moves to the nearest ticket in the row below or above, and stays put at the wall's edge",
+          async () => {
+            const seen: (string | null | undefined)[] = [];
+            for (const key of ['Down', 'Down', 'Down', 'Up', 'Up', 'Up']) {
+              await currentUser().keyboard(`{Arrow${key}}`);
+              seen.push(focused());
+            }
+            expect(seen).toEqual([
+              'Shark Bait',
+              'Surprise me',
+              'Surprise me',
+              'Shark Bait',
+              'Ant Hill',
+              'Ant Hill',
+            ]);
+          },
+        );
+        When("I press Enter on a show's ticket", async () => {
           showCard('Shark Bait').focus();
           await currentUser().keyboard('{Enter}');
         });
@@ -583,10 +888,8 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
         await moveOnToShows();
         await currentUser().click(showCard(name));
       });
-      Then('the panel says its Line-up comes next', () => {
-        expect(chosenPanel('The Race')).toHaveTextContent(
-          "Next you pick the place and everyone's hat.",
-        );
+      Then('the poster says {string}', (_, line: string) => {
+        expect(poster('The Race')).toHaveTextContent(line);
       });
       And("the main button reads {string}, from the line-up's heading", (_, label: string) => {
         expect(mainButton()).toHaveAccessibleName(label);
@@ -631,7 +934,7 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
       });
     });
 
-    RuleScenario('No last line-up until one is kept', ({ Given, When, Then, And }) => {
+    RuleScenario('No last line-up until one is kept', ({ Given, When, Then }) => {
       const race = theRace();
       Given('no Line-up was ever kept for {string} in this browser', () => {
         storeTicked(['Anna', 'Ben', 'Carla']);
@@ -641,90 +944,67 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
         await moveOnToShows();
         await currentUser().click(showCard(name));
       });
-      Then('the bar has no "Start with last line-up"', () => {
-        expect(barButtons()).toEqual(["Who's in", 'Next: line up the racers']);
-      });
-      And('the panel says what its Line-up has you pick, and stops there', () => {
-        expect(chosenPanel('The Race')).toHaveTextContent(
-          "Next you pick the place and everyone's hat.",
-        );
-        expect(chosenPanel('The Race')).not.toHaveTextContent('last time');
+      Then('the bar offers "Skip the line-up", not "Start with last line-up"', () => {
+        expect(barButtons()).toEqual(["Who's in", 'Skip the line-up', 'Next: line up the racers']);
       });
       When('I open its Line-up, then go back to the shows', async () => {
         await choose('Next: line up the racers');
         await choose('Pick a show');
       });
-      Then(
-        `the bar offers "Start with last line-up", and the panel adds "or start with last time's"`,
-        () => {
-          expect(barButtons()).toEqual([
-            "Who's in",
-            'Start with last line-up',
-            'Next: line up the racers',
-          ]);
-          expect(chosenPanel('The Race')).toHaveTextContent(
-            "Next you pick the place and everyone's hat, or start with last time's.",
-          );
-        },
-      );
+      Then('the bar offers "Start with last line-up", not "Skip the line-up"', () => {
+        expect(barButtons()).toEqual([
+          "Who's in",
+          'Start with last line-up',
+          'Next: line up the racers',
+        ]);
+      });
+    });
+
+    RuleScenario('Skip the line-up', ({ Given, When, Then }) => {
+      const race = theRace();
+      const names = ['Anna', 'Ben', 'Carla'];
+      Given('{string} is chosen, and no Line-up was ever kept for it', async (_, name: string) => {
+        storeTicked(names);
+        renderApp({ scenarios: [race] });
+        await moveOnToShows();
+        expect(poster(name)).toBeInTheDocument();
+      });
+      When('I press {string}', async (_, label: string) => {
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+        await choose(label);
+      });
+      Then("The Race starts at once, everyone's look and its theme drawn afresh", async () => {
+        await waitFor(() => expect(race.runs).toHaveLength(1));
+        const fresh = dealLooks(race.lineUp as LineUp, names, () => 0);
+        expect(Object.fromEntries(race.runs[0]!.looks)).toEqual(Object.fromEntries(fresh));
+        expect(race.runs[0]!.theme).toBe('beach');
+      });
     });
   });
 
-  Rule('Scenario cards show whether they can run', ({ RuleScenario }) => {
-    RuleScenario(
-      "A card opens with the show's still, then its name and description",
-      ({ Given, Then, And }) => {
-        const potato = fakeScenario({
-          name: 'Hot Potato',
-          description: 'A bomb goes round the circle.',
-          still: '/stills/hot-potato.webp',
-        });
-        Given(
-          'a scenario named {string}, described as {string}',
-          async (_, name: string, description: string) => {
-            expect([potato.name, potato.description]).toEqual([name, description]);
-            storeTicked(TEAM.slice(0, 3));
-            renderApp({ scenarios: [potato] });
-            await moveOnToShows();
-          },
-        );
-        Then("its card opens with the show's still, 16 : 9", () => {
-          const still = showCard('Hot Potato').querySelector('img')!;
-          expect(still).toHaveAttribute('src', potato.still);
-          // The card is named by the show's name; the still adds nothing to read out.
-          expect(still).toHaveAttribute('alt', '');
-          expect(getComputedStyle(still.parentElement!).aspectRatio).toBe('16 / 9');
-        });
-        And('the name and the description follow it', () => {
-          const card = within(showCard('Hot Potato'));
-          const still = showCard('Hot Potato').querySelector('img')!;
-          for (const text of ['Hot Potato', 'A bomb goes round the circle.']) {
-            const follows = still.compareDocumentPosition(card.getByText(text));
-            expect(follows & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-          }
-        });
-      },
-    );
-
-    RuleScenario(
-      "A card that can't run with today's count is disabled, with the reason",
-      ({ Given, And, Then }) => {
+  Rule('Tickets show whether their show can run', ({ RuleScenarioOutline }) => {
+    RuleScenarioOutline(
+      "A ticket that can't run with today's count is disabled, with the reason",
+      ({ Given, And, Then }, { count, reason }) => {
         const hotPotato = fakeScenario({ name: 'Hot Potato', people: { min: 3, max: 6 } });
         Given('a scenario that takes {int} to {int} people', () => undefined);
-        And('{int} people are ticked', async (_, count: number) => {
-          storeTicked(TEAM.slice(0, count));
-          renderApp({ scenarios: [hotPotato] });
+        And('<count> people are ticked', async () => {
+          storeTicked(TEAM.slice(0, Number(count)));
+          renderApp({ scenarios: [hotPotato, fakeScenario({ name: 'Shark Bait' })] });
           await moveOnToShows();
         });
-        Then('its card is disabled', async () => {
+        Then('its ticket is disabled', async () => {
           expect(showCard('Hot Potato')).toHaveAttribute('aria-disabled', 'true');
           await currentUser().click(showCard('Hot Potato'));
+          expect(showCard('Hot Potato')).not.toHaveAttribute('aria-pressed');
           expect(hotPotato.runs).toEqual([]);
         });
-        And('it says {string}', (_, reason: string) => {
+        And('it says "<reason>", and nothing about how many it takes when it can run', () => {
+          expect(within(showCard('Hot Potato')).getByText(reason!)).toBeInTheDocument();
           expect(showCard('Hot Potato')).toHaveAccessibleDescription(
-            expect.stringContaining(reason),
+            expect.stringContaining(reason!),
           );
+          expect(showCard('Shark Bait').textContent).not.toMatch(/\d/);
         });
       },
     );
@@ -819,7 +1099,8 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
           expect(within(showCard('Shark Bait')).queryByText('Last time')).toBeNull();
         });
         And('"Surprise me" still draws from every show but Hot Potato', () => {
-          expect(showCard('Surprise me')).toHaveTextContent('1 of 2 shows');
+          fireEvent.click(showCard('Surprise me'));
+          expect(poster('Surprise me')).toHaveTextContent('One of 2 shows. Not Hot Potato again.');
         });
       },
     );
@@ -836,7 +1117,7 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
         });
       });
       When('I move on to the shows', moveOnToShows);
-      Then('every card is disabled', () => {
+      Then('every ticket is disabled', () => {
         for (const name of ['Hot Potato', 'Shark Bait']) {
           expect(showCard(name)).toHaveAttribute('aria-disabled', 'true');
         }
@@ -873,7 +1154,7 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
       await currentUser().click(mainButton());
     };
 
-    RuleScenario('Surprise me is a card after the shows', ({ Given, When, Then, And }) => {
+    RuleScenario('Surprise me is the last ticket', ({ Given, When, Then, And }) => {
       Given(
         'I played {string} last time, and {int} people are ticked',
         (_, __: string, count: number) => {
@@ -883,15 +1164,22 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
         },
       );
       When('I move on to the shows', moveOnToShows);
-      Then('after the show cards comes a "Surprise me" card, with its own picture', () => {
-        const cards = within(screen.getByRole('list', { name: 'Shows' })).getAllByRole('button');
-        expect(cards.at(-1)).toBe(surpriseCard());
-        const picture = surpriseCard().querySelector('svg')!;
-        expect(picture).not.toBeNull();
-        expect(getComputedStyle(picture.parentElement!).aspectRatio).toBe('16 / 9');
+      Then('after the shows\' tickets comes "Surprise me", a curtain with eyes in its gap', () => {
+        const tickets = within(screen.getByRole('list', { name: 'Shows' })).getAllByRole('button');
+        expect(tickets.at(-1)).toBe(surpriseCard());
+        expect(surpriseCard().querySelector('[data-mood]')).not.toBeNull();
       });
-      And('it says it draws {string}: those that take 8, but Hot Potato', (_, chip: string) => {
-        expect(surpriseCard()).toHaveTextContent(chip);
+      And("the eyes are open, and shut when Surprise me can't run", async () => {
+        const mood = () => surpriseCard().querySelector('[data-mood]')!.getAttribute('data-mood');
+        expect(mood()).toBe('open');
+        cleanup();
+        renderApp({
+          scenarios: fourShows()
+            .slice(0, 1)
+            .concat(fakeScenario({ name: 'Ant Hill', people: { min: 2, max: 6 } })),
+        });
+        await moveOnToShows();
+        expect(mood()).toBe('shut');
       });
     });
 
@@ -910,9 +1198,8 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
           expect(showCard(name)).toHaveAttribute('aria-pressed', 'false');
         }
       });
-      And('the panel says {any}', (_, lines: string) => {
-        for (const line of quoted(lines))
-          expect(chosenPanel('Surprise me')).toHaveTextContent(line);
+      And('the poster says {any}', (_, lines: string) => {
+        for (const line of quoted(lines)) expect(poster('Surprise me')).toHaveTextContent(line);
       });
       And('the main button reads {string}', (_, label: string) => {
         expect(mainButton()).toHaveAccessibleName(label);

@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { catalogue } from './catalogue/catalogue';
 import { useLooks, type DealFrom, type ThemeChoice } from './line-up/looks';
 import { usePeople } from './people/people';
 import { drawShow, newSeed, pickUnlucky } from './pick/pick';
-import type { ChosenLook, Scenario } from './scenario-kit/contract';
+import { HEAD_COUNT, type ChosenLook, type Scenario } from './scenario-kit/contract';
 import { Header } from './screens/Header';
 import layout from './screens/layout.module.css';
 import { LineUp } from './screens/LineUp';
+import { MascotStage } from './screens/MascotStage';
 import { PickAShow, SURPRISE } from './screens/PickAShow';
 import { Result } from './screens/Result';
 import { ShowScreen, type Run } from './screens/ShowScreen';
@@ -15,12 +16,21 @@ import { musicLevel, useSettings } from './settings/settings';
 
 type Looks = ReadonlyMap<string, ChosenLook>;
 
+/** What a show starts with, besides who is in it. */
+interface Start {
+  looks?: Looks;
+  theme?: string;
+  opening?: Run['opening'];
+}
+
 type Screen =
   | { name: 'whos-in' }
   | { name: 'shows' }
   | {
       name: 'line-up';
       scenario: Scenario;
+      /** Who it was opened with: overnight, a winner is ticked again behind it. */
+      names: readonly string[];
       looks: Looks;
       theme: ThemeChoice | null;
       pinned: ReadonlySet<string>;
@@ -31,9 +41,11 @@ type Screen =
 
 export interface AppProps {
   scenarios?: readonly Scenario[];
+  /** Whether a show opens behind the curtain; tests leave it out. */
+  curtain?: boolean;
 }
 
-export default function App({ scenarios = catalogue }: AppProps) {
+export default function App({ scenarios = catalogue, curtain = true }: AppProps) {
   const people = usePeople();
   const [settings, changeSettings] = useSettings();
   const [screen, setScreen] = useState<Screen>({ name: 'whos-in' });
@@ -42,6 +54,11 @@ export default function App({ scenarios = catalogue }: AppProps) {
   // Surprise me is chosen: as it was last started, until a show is clicked.
   const [surprise, setSurprise] = useState(settings.surprise);
   const looks = useLooks();
+
+  // Pick a show's pictures are fetched ahead, so its wall is never bare.
+  useEffect(() => {
+    for (const { still } of scenarios) new Image().src = still;
+  }, [scenarios]);
 
   const ticked = people.list.filter((person) => person.ticked).map((person) => person.name);
   // The show clicked, else the one played last time, else the first: of those that take today's count.
@@ -72,7 +89,11 @@ export default function App({ scenarios = catalogue }: AppProps) {
   );
 
   /** Picks the unlucky person, then hands the show the window (decision 0005). */
-  function start(scenario: Scenario, names: readonly string[], looks?: Looks, theme?: string) {
+  function start(
+    scenario: Scenario,
+    names: readonly string[],
+    { looks, theme, opening }: Start = {},
+  ) {
     setScreen({
       name: 'show',
       run: {
@@ -89,6 +110,7 @@ export default function App({ scenarios = catalogue }: AppProps) {
         looks,
         theme,
         seed: newSeed(),
+        opening: curtain ? opening : undefined,
         muted: settings.muted,
         music: musicLevel(settings),
       },
@@ -103,19 +125,24 @@ export default function App({ scenarios = catalogue }: AppProps) {
       setScreen({
         name: 'line-up',
         scenario,
+        names: ticked,
         looks: looks.open(scenario, ticked),
         theme: looks.openTheme(scenario),
         pinned: looks.openPins(scenario, ticked),
         dealFrom: looks.openDealFrom(scenario),
       });
     } else {
-      start(scenario, ticked);
+      start(scenario, ticked, { opening: 'curtain' });
     }
   }
 
   /** Skips a show's Line-up: everyone in their kept look, on the kept theme or one drawn afresh. */
-  function startWithLastLineUp(scenario: Scenario) {
-    start(scenario, ticked, looks.open(scenario, ticked), looks.openTheme(scenario)?.name);
+  function startWithLastLineUp(scenario: Scenario, opening: Run['opening']) {
+    start(scenario, ticked, {
+      looks: looks.open(scenario, ticked),
+      theme: looks.openTheme(scenario)?.name,
+      opening,
+    });
   }
 
   /**
@@ -126,8 +153,8 @@ export default function App({ scenarios = catalogue }: AppProps) {
   function startSurprise() {
     const scenario = drawShow(runnable, settings.lastScenario);
     changeSettings({ surprise: true });
-    if (scenario.lineUp) startWithLastLineUp(scenario);
-    else start(scenario, ticked);
+    if (scenario.lineUp) startWithLastLineUp(scenario, 'surprise');
+    else start(scenario, ticked, { opening: 'surprise' });
   }
 
   if (screen.name === 'show') {
@@ -152,14 +179,13 @@ export default function App({ scenarios = catalogue }: AppProps) {
     return (
       <Result
         run={run}
-        onRunAgain={() => start(run.scenario, run.names, run.looks, run.theme)}
-        onRunWithout={() => {
-          people.untick(run.unlucky);
-          const names = run.names.filter((name) => name !== run.unlucky);
-          const left = run.looks && withoutLooks(run.looks, run.unlucky);
-          start(run.scenario, names, left, run.theme);
+        onRunAgain={() => start(run.scenario, run.names, { looks: run.looks, theme: run.theme })}
+        onNextJob={() => {
+          // Two can't lose one and still have a pick.
+          if (run.names.length > HEAD_COUNT.min) people.won(run.unlucky);
+          setScreen({ name: 'whos-in' });
         }}
-        onChangeWhosIn={() => setScreen({ name: 'whos-in' })}
+        onDifferentShow={() => setScreen({ name: 'shows' })}
       />
     );
   }
@@ -179,63 +205,65 @@ export default function App({ scenarios = catalogue }: AppProps) {
         musicVolume={settings.musicVolume}
         onMusicChange={changeSettings}
       />
-      {screen.name === 'whos-in' ? (
-        <WhosIn people={people} onNext={() => setScreen({ name: 'shows' })} />
-      ) : screen.name === 'line-up' ? (
-        <LineUp
-          lineUp={photoLineUp!}
-          names={ticked}
-          looks={screen.looks}
-          theme={screen.theme}
-          pinned={screen.pinned}
-          dealFrom={screen.dealFrom}
-          onThemeChange={(theme) => {
-            looks.changeTheme(screen.scenario, theme);
-            setScreen({ ...screen, theme });
-          }}
-          onDealFromChange={(dealFrom) => {
-            looks.changeDealFrom(screen.scenario, dealFrom);
-            setScreen({ ...screen, dealFrom });
-          }}
-          onLooksChange={(next, pinned) => {
-            looks.change(screen.scenario, next);
-            if (pinned !== screen.pinned) looks.changePins(screen.scenario, ticked, pinned);
-            setScreen({ ...screen, looks: next, pinned });
-          }}
-          onBack={() => setScreen({ name: 'shows' })}
-          onStart={() => start(screen.scenario, ticked, screen.looks, screen.theme?.name)}
-        />
-      ) : (
-        <PickAShow
-          names={ticked}
-          scenarios={scenarios}
-          lastScenario={settings.lastScenario}
-          chosen={chosen}
-          lastLineUp={chosen?.lineUp ? looks.isKept(chosen) : false}
-          surprise={surprising}
-          onChoose={(scenario) => {
-            setPicked(scenario.id);
-            setSurprise(false);
-          }}
-          onSurprise={() => setSurprise(true)}
-          onBack={() => setScreen({ name: 'whos-in' })}
-          onNext={next}
-          onStartSurprise={startSurprise}
-          onStartWithLastLineUp={(scenario) => {
-            changeSettings({ surprise: false });
-            startWithLastLineUp(scenario);
-          }}
-        />
-      )}
+      <MascotStage>
+        {screen.name === 'whos-in' ? (
+          <WhosIn people={people} onNext={() => setScreen({ name: 'shows' })} />
+        ) : screen.name === 'line-up' ? (
+          <LineUp
+            lineUp={photoLineUp!}
+            names={screen.names}
+            looks={screen.looks}
+            theme={screen.theme}
+            pinned={screen.pinned}
+            dealFrom={screen.dealFrom}
+            onThemeChange={(theme) => {
+              looks.changeTheme(screen.scenario, theme);
+              setScreen({ ...screen, theme });
+            }}
+            onDealFromChange={(dealFrom) => {
+              looks.changeDealFrom(screen.scenario, dealFrom);
+              setScreen({ ...screen, dealFrom });
+            }}
+            onLooksChange={(next, pinned) => {
+              looks.change(screen.scenario, next);
+              if (pinned !== screen.pinned) looks.changePins(screen.scenario, screen.names, pinned);
+              setScreen({ ...screen, looks: next, pinned });
+            }}
+            onBack={() => setScreen({ name: 'shows' })}
+            onStart={() =>
+              start(screen.scenario, screen.names, {
+                looks: screen.looks,
+                theme: screen.theme?.name,
+                opening: 'curtain',
+              })
+            }
+          />
+        ) : (
+          <PickAShow
+            names={ticked}
+            scenarios={scenarios}
+            lastScenario={settings.lastScenario}
+            chosen={chosen}
+            lastLineUp={chosen?.lineUp ? looks.isKept(chosen) : false}
+            surprise={surprising}
+            onChoose={(scenario) => {
+              setPicked(scenario.id);
+              setSurprise(false);
+            }}
+            onSurprise={() => setSurprise(true)}
+            onBack={() => setScreen({ name: 'whos-in' })}
+            onNext={next}
+            onStartSurprise={startSurprise}
+            onStartWithLastLineUp={(scenario) => {
+              changeSettings({ surprise: false });
+              startWithLastLineUp(scenario, 'curtain');
+            }}
+          />
+        )}
+      </MascotStage>
     </div>
   );
 }
 
 /** Each step's index in the header's steps. */
 const STEP = { 'whos-in': 0, shows: 1, 'line-up': 2 } as const;
-
-function withoutLooks(looks: Looks, name: string): Looks {
-  const left = new Map(looks);
-  left.delete(name);
-  return left;
-}

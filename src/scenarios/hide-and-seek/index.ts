@@ -9,5 +9,6 @@ export default defineScenario({
   description: 'Best hider gets the job.',
   still,
   people: { min: 2, max: 12 },
+  mascot: 'peeking',
   play: playHideAndSeek,
 });

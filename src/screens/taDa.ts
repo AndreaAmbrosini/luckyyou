@@ -13,8 +13,8 @@ const WAH_HELD = 1.4;
 /** Everything goes out at this level, so the loudest chord stays clear of clipping. */
 const LEVEL = 0.8;
 
-/** When the trombone's last, long note starts, in seconds after the first. */
-export const LAST_WAH = WAH_STEP * (WAH.length - 1);
+/** When each of the trombone's notes starts, in seconds after the first; the last is held. */
+export const WAHS: readonly number[] = WAH.map((_, index) => index * WAH_STEP);
 
 /**
  * Plays the gag unless `muted`: the ta-da's chord lands `landsAt` seconds
@@ -47,7 +47,7 @@ export function playTaDa({
     for (const pitch of DA) brass(context, out, pitch, lands, DA_HELD);
     WAH.forEach((pitch, index) => {
       const last = index === WAH.length - 1;
-      trombone(context!, out, pitch, deflates + index * WAH_STEP, last ? WAH_HELD : 0.24, last);
+      trombone(context!, out, pitch, deflates + WAHS[index]!, last ? WAH_HELD : 0.24, last);
     });
   } catch {
     // A gag that can't play never stops the result.

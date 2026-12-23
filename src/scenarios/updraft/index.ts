@@ -140,6 +140,7 @@ export default defineScenario({
   description: 'First feet on the mat get the job.',
   still,
   people: { min: 2, max: 8 },
+  mascot: 'glad',
   lineUp,
   play: playUpdraft,
 });

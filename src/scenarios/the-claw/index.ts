@@ -16,5 +16,6 @@ export default defineScenario({
   description: 'Whoever the claw keeps hold of gets the job.',
   still,
   people: { min: 2, max: 12 },
+  mascot: 'proud',
   play: playTheClaw,
 });

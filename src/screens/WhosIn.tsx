@@ -8,20 +8,30 @@ import {
   type FormEvent,
 } from 'react';
 import { checkNewNames, sameName } from '../people/names';
-import type { People } from '../people/people';
+import { today, type People, type Person } from '../people/people';
 import { PhotoEditor } from '../people/PhotoEditor';
 import { HEAD_COUNT } from '../scenario-kit/contract';
 import { Button } from '../ui/Button';
+import { Eyes, type EyesMood } from '../ui/Eyes';
 import { ArrowRightIcon, CameraIcon, CheckIcon, CrossIcon, PlusIcon, TrashIcon } from '../ui/icons';
+import type { MascotMood } from '../ui/Mascot';
+import { useFitText } from '../ui/useFitText';
+import { useGaze } from '../ui/useGaze';
 import { Bar } from './Bar';
 import layout from './layout.module.css';
+import { useMascot } from './MascotStage';
 import styles from './WhosIn.module.css';
 
 // One empty list, so clearing what's already clear changes nothing.
 const NONE: readonly string[] = [];
 
+export interface WhosInProps {
+  people: People;
+  onNext(): void;
+}
+
 /** Step 1: who is on the team, and who is in today's pick. */
-export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
+export function WhosIn({ people, onNext }: WhosInProps) {
   const { list } = people;
   const [draft, setDraft] = useState('');
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -31,8 +41,11 @@ export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
   const [fresh, setFresh] = useState(NONE);
   const [removing, setRemoving] = useState(false);
   const [editingPhoto, setEditingPhoto] = useState<string | null>(null);
+  // The pointer is on the main button: someone is about to be picked.
+  const [nervous, setNervous] = useState(false);
   const fieldId = useId();
   const reasonId = useId();
+  const wonId = useId();
   const sheet = useRef<HTMLElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const removePeople = useRef<HTMLButtonElement>(null);
@@ -40,9 +53,11 @@ export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
   // Where the keyboard focus goes once the next render is on screen.
   const focusNext = useRef<(() => HTMLElement | null | undefined) | null>(null);
 
+  const inRemoveMode = removing && list.length > 0;
+  const glance = useGaze(sheet, inRemoveMode);
+
   const names = list.map((person) => person.name);
   const ticked = list.filter((person) => person.ticked).length;
-  const inRemoveMode = removing && list.length > 0;
   const firstVisit = list.length === 0;
   const pending = checkNewNames(draft, names).add.length;
 
@@ -82,6 +97,7 @@ export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
     setHighlight(check.existing);
     if (check.add.length === 0) return;
     for (const name of check.add) people.add(name);
+    mascot.cheer();
     setFresh(check.add);
     // What's left is what can still join once shortened.
     setDraft(check.tooLong.join(', '));
@@ -141,6 +157,10 @@ export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
   const enough = list.length >= HEAD_COUNT.min;
   const heading = enough ? "Who's in today?" : "Who's on the team?";
   const reason = barReason(names, ticked);
+  const mascot = useMascot(
+    inRemoveMode ? 'alarmed' : draft || !enough ? 'curious' : moodFor(ticked),
+    !enough,
+  );
   // The fresh tiles pop one after another, in the order they appear.
   const freshOrder = names.filter((name) => isIn(fresh, name));
 
@@ -174,7 +194,7 @@ export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
 
   return (
     <>
-      <main className={layout.main}>
+      <main className={`${layout.main} ${styles.main}`}>
         <div className={layout.titleRow}>
           <div className={layout.intro}>
             <div className={layout.group}>
@@ -194,12 +214,14 @@ export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
             )}
           </div>
           {list.length > 0 && !inRemoveMode && (
-            <div className={layout.group}>
+            <div className={`${layout.group} ${styles.actions}`}>
               {enough && <Button onClick={() => tickAll(true)}>Everyone</Button>}
               {enough && <Button onClick={() => tickAll(false)}>No one</Button>}
               <Button ref={removePeople} onClick={startRemoving}>
                 <TrashIcon size={22} />
-                Remove people
+                <span>
+                  Remove <span className={styles.people}>people</span>
+                </span>
               </Button>
             </div>
           )}
@@ -220,9 +242,10 @@ export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
             </div>
           ) : (
             <ul className={styles.grid}>
-              {list.map((person) => (
+              {list.map((person, index) => (
                 <li
                   key={person.name}
+                  data-tile
                   className={styles.item}
                   data-highlighted={isIn(highlight, person.name) ? 'true' : undefined}
                   data-fresh={isIn(fresh, person.name) ? 'true' : undefined}
@@ -234,8 +257,9 @@ export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
                 >
                   {inRemoveMode ? (
                     <div className={`${styles.tile} ${styles.removable}`}>
-                      <span className={styles.name} dir="auto">
-                        {person.name}
+                      <Name>{person.name}</Name>
+                      <span className={styles.hole} data-eyes>
+                        <Face person={person} mood="wide" index={index} />
                       </span>
                       <button
                         type="button"
@@ -254,7 +278,11 @@ export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
                           type="checkbox"
                           className="visually-hidden"
                           checked={person.ticked}
-                          onChange={() => {
+                          aria-describedby={sitsOut(person) ? `${wonId}-${index}` : undefined}
+                          onChange={(event) => {
+                            const tile = event.currentTarget.closest('[data-tile]');
+                            glance(tile);
+                            mascot.nod(tile);
                             people.toggle(person.name);
                             setHighlight(NONE);
                             setFresh(NONE);
@@ -263,22 +291,29 @@ export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
                         <span className={styles.box} aria-hidden="true">
                           {person.ticked && <CheckIcon size={24} />}
                         </span>
-                        <span className={styles.name} dir="auto">
-                          {person.name}
-                        </span>
+                        <Name>{person.name}</Name>
                       </label>
+                      {sitsOut(person) && (
+                        <span id={`${wonId}-${index}`} className={styles.won}>
+                          Won today
+                        </span>
+                      )}
                       <button
                         type="button"
-                        className={styles.photo}
+                        className={`${styles.hole} ${styles.photo}`}
+                        data-eyes
                         aria-label={`${person.photo ? 'Change' : 'Add'} photo for ${person.name}`}
                         title={`${person.photo ? 'Change' : 'Add'} photo`}
                         onClick={() => setEditingPhoto(person.name)}
                       >
-                        {person.photo ? (
-                          <img src={person.photo} alt="" />
-                        ) : (
-                          <CameraIcon size={22} />
-                        )}
+                        <Face
+                          person={person}
+                          mood={!person.ticked ? 'shut' : nervous && !reason ? 'wide' : 'open'}
+                          index={index}
+                        />
+                        <span className={styles.badge}>
+                          <CameraIcon size={14} />
+                        </span>
                       </button>
                     </div>
                   )}
@@ -340,6 +375,8 @@ export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
                 variant="primary"
                 aria-disabled={reason ? true : undefined}
                 aria-describedby={reason ? reasonId : undefined}
+                onPointerEnter={() => setNervous(true)}
+                onPointerLeave={() => setNervous(false)}
                 onClick={() => {
                   if (!reason) onNext();
                 }}
@@ -355,9 +392,36 @@ export function WhosIn({ people, onNext }: { people: People; onNext(): void }) {
   );
 
   function tickAll(ticked: boolean) {
+    mascot.nod();
     people.tickAll(ticked);
     setFresh(NONE);
   }
+}
+
+/** What the mascot makes of today's count. */
+function moodFor(ticked: number): MascotMood {
+  if (ticked === 0) return 'asleep';
+  if (ticked < HEAD_COUNT.min) return 'sheepish';
+  return ticked > HEAD_COUNT.max ? 'alarmed' : 'proud';
+}
+
+/** Won earlier today, and not ticked back in. */
+const sitsOut = (person: Person) => person.wonOn === today() && !person.ticked;
+
+/** Someone in the hole on their tile: their photo or, without one, their eyes. */
+function Face({ person, mood, index }: { person: Person; mood: EyesMood; index: number }) {
+  if (person.photo) return <img src={person.photo} alt="" />;
+  return <Eyes className={styles.eyes} mood={mood} index={index} />;
+}
+
+/** A name on its tile, smaller while one of its words doesn't fit. */
+function Name({ children }: { children: string }) {
+  const ref = useFitText<HTMLSpanElement>(children);
+  return (
+    <span ref={ref} className={styles.name} dir="auto">
+      {children}
+    </span>
+  );
 }
 
 /**
