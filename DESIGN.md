@@ -24,8 +24,8 @@ is in [tokens.css](src/styles/tokens.css).
 - **Bricolage Grotesque** (`--font-title`), weight 800, `font-stretch: 88%`,
   −1px letter-spacing at heading size: the logo, headings and show names.
 - **Figtree** (`--font-text`) at weight 600 to 900: everything else.
-- **Lilita One** (`--font-display`) and **Nunito** (`--font-body`): the
-  shows only.
+- **Lilita One** (`--font-display`): shows and the curtain's sign.
+- **Nunito** (`--font-body`): shows.
 
 ## Colour roles
 
@@ -49,57 +49,58 @@ is in [tokens.css](src/styles/tokens.css).
 
 ## Parts
 
-- **Header**: the logo (a marigold star, "Lucky", "You" in marigold), the
-  step pills, then sound, music and fullscreen as round panel buttons; the
-  music panel under ♪.
-- **Step pills**: numbered, joined by an edge line. The current one marigold;
-  a done one raised, with a mint check and what was chosen; the rest dashed.
-- **Person tile**: four across, `--radius-person`. Ticked: marigold, a
-  marigold check in a ground box. Unticked: no fill, dashed, an empty box. A
-  long name wraps; a new tile pops in. In remove mode: raised, solid, and a
-  round tomato ×.
+- **Header**: the logo, the step pills, then sound, music and fullscreen as
+  round panel buttons.
+- **Step pills**: numbered. The current one marigold; a done one raised, with
+  a mint check and what was chosen; the rest dashed.
+- **Eyes**: people are pairs of eyes in the dark, or their photo; the app
+  never invents a face. Open, wide, shut or glad.
+- **Mascot**: a rosette with eyes, the app's host, never the winner.
+  Wordless: its mood is in its eyes, brows, tilt and two ribbons, its arms.
+  One reaction, then calm.
+- **Person tile**: four across, two on a phone, `--radius-person`: a check
+  box, the name, and their eyes or photo in a round hole. Ticked: marigold,
+  awake. Unticked: dashed, asleep, tagged "Won today" in mint if that's why.
+  In remove mode: raised, a round tomato ×, eyes wide.
 - **Add tile**: panel, two tiles wide: a plus, the field and a white "Add".
 - **Count pill**: "8 of 10 in", mint from 2 to 12 ticked, tomato otherwise.
-- **Buttons**: secondary on panel; outline (the bar's others) unfilled;
-  quiet as underlined text; "Done" in mint; disabled unfilled and dashed,
-  with its reason beside it.
+- **Buttons**: secondary on panel; outline unfilled; quiet as underlined text;
+  "Done" in mint; disabled dashed, its reason beside it.
 - **Bar**: a panel along the bottom of every setup step: the way back left,
   the main button right, a status between, tomato-text when it
   blocks, marigold for a hint.
-- **Show card**: panel: a 16 : 9 still, `--radius-picture`,
-  "Last time" over its top left; the name, the description, head-count and
-  "+ Line-up" chips, or why it can't run. Chosen: a marigold ring
-  and check badge. Can't run: dashed, the still dimmed.
-- **Chosen-show panel**: the name over its line; what it takes (not on a
-  short screen) and what comes next.
+- **Poster**: the chosen show's still in a marigold frame under a tomato
+  pelmet, its name, its line and what comes next. A new choice parts like a
+  curtain.
+- **Ticket**: a still, its name on a paper label. Chosen: marigold ring,
+  label and check. Can't run: dashed, dimmed, with why.
 - **Sticker**: white on the ground, unoutlined. Its controls have an ink
   outline; pressed, marigold.
 
 ## Screens
 
-**Who's in.** "Who's in today?", the count pill and a line under it;
-"Everyone", "No one" and "Remove people" right. The tiles sit on the ground
-and scroll; the add tile is last. Remove mode puts its hint in the bar beside
-"Done". A first visit is one wide add field.
+**Who's in.** The heading, the count pill and a line; "Everyone", "No one" and
+"Remove people" right. The tiles scroll, the add tile last. A first visit is
+one wide add field.
 
-**Pick a show.** The heading, a mint "3 in" pill and the names. Show cards
-in one row, Surprise me's curtain last; under them, the chosen-show panel.
-A show whose line-up is kept adds "Start with last line-up" to the bar.
+**Pick a show.** The poster left, the tickets right, Surprise me's curtain
+last. Up to eleven shows fit; more scroll.
 
-**Line-up.** A smaller heading; step names in text-soft, the theme in
-marigold. Postcards are stickers, the chosen one ringed. "Deal from" is a
-raised track, its side that's on marigold; "Shuffle everyone" a white pill,
-marigold while it offers a new theme's deal. Everyone stands on the theme's ground over sticker cards.
+**Line-up.** A smaller heading. Postcards are stickers, the chosen one
+ringed. "Shuffle everyone" is white, marigold while it offers a new
+theme's deal. Everyone stands on the theme's ground over sticker cards.
 
 **Sheet.** White from the right over the dimmed Line-up. An open view tab is
 ground, an open group marigold; chosen tiles marigold.
 
-**Show.** The scenario owns the window ([show.feature](specs/show.feature));
-ground round its stage.
+**Show.** It opens behind tomato curtains under a marigold pelmet: a paper
+sign with the show's name over one dry line, eyes in the gap. Then the
+scenario owns the window ([show.feature](specs/show.feature)).
 
-**Result.** Stars and sparkles round a tilted sticker card: "Lucky you," over
-the name in grape, the marigold ribbon "Sorry for your win"; the buttons
-under it. The card drops, the name stamps, confetti falls.
+**Result.** Stars round a tilted sticker card: "Lucky you," over the name in
+grape, "Sorry for your win" on a marigold ribbon. Left, the winner's framed
+photo with the mascot pinned to it, or the mascot alone. The others' eyes
+along the bottom. No other words.
 
 ## Shows
 
