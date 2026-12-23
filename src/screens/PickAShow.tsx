@@ -1,9 +1,9 @@
-import { Fragment, useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { LineUp, Scenario } from '../scenario-kit/contract';
 import { Button } from '../ui/Button';
-import { ArrowRightIcon, CheckIcon, PeopleIcon, PlayIcon } from '../ui/icons';
+import { ArrowRightIcon, CheckIcon, PlayIcon } from '../ui/icons';
 import { Bar } from './Bar';
-import { SurpriseStill } from './SurpriseStill';
+import { PartingCurtain, SurpriseStill } from './SurpriseStill';
 import layout from './layout.module.css';
 import styles from './PickAShow.module.css';
 
@@ -15,7 +15,7 @@ export interface PickAShowProps {
   lastScenario: string | null;
   /** The chosen show; none when no show can run with today's people. */
   chosen: Scenario | undefined;
-  /** The chosen show's Line-up was kept, so it can start on it. */
+  /** The chosen show's Line-up was kept, so it can start on it; if not, it starts on a fresh deal. */
   lastLineUp: boolean;
   /** Surprise me is chosen: the app draws the show as it starts. */
   surprise: boolean;
@@ -26,11 +26,11 @@ export interface PickAShowProps {
   onNext(scenario: Scenario): void;
   /** Draws a show and starts it, skipping any line-up. */
   onStartSurprise(): void;
-  /** Starts a show with a line-up on the looks and theme it was last left on. */
+  /** Starts a show with a line-up without opening it, on what it was last left on, if anything. */
   onStartWithLastLineUp(scenario: Scenario): void;
 }
 
-/** Surprise me's name, as the card, the panel and the steps show it. */
+/** Surprise me's name, as its ticket, the poster and the steps show it. */
 export const SURPRISE = 'Surprise me';
 const SURPRISE_ABOUT = 'Even you won’t know which show.';
 
@@ -41,6 +41,7 @@ export function PickAShow(props: PickAShowProps) {
   const id = useId();
   const main = useRef<HTMLButtonElement>(null);
   const noShow = useRef<HTMLParagraphElement>(null);
+  const wall = useRef<HTMLUListElement>(null);
 
   const count = names.length;
   const canRun = (scenario: Scenario) =>
@@ -57,26 +58,31 @@ export function PickAShow(props: PickAShowProps) {
   }
 
   /**
-   * ← and → move between the cards, round from the last to the first, ones
-   * that can't run among them, so their reason is read out. Enter on the
-   * chosen card goes on, as the main button does; a click on it doesn't.
+   * ← and → move between the tickets, round from the last to the first, ones
+   * that can't run among them, so their reason is read out; ↑ and ↓ move to
+   * the nearest one in the next row. Enter on the chosen ticket goes on, as
+   * the main button does; a click on it doesn't.
    */
-  function onCardsKey(event: KeyboardEvent<HTMLUListElement>) {
-    const card = (event.target as HTMLElement).closest('button');
-    if (!card) return;
-    if (event.key === 'Enter' && card.getAttribute('aria-pressed') === 'true') {
+  function onTicketsKey(event: KeyboardEvent<HTMLUListElement>) {
+    const ticket = (event.target as HTMLElement).closest('button');
+    if (!ticket) return;
+    if (event.key === 'Enter' && ticket.getAttribute('aria-pressed') === 'true') {
       event.preventDefault();
       go();
       return;
     }
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (step === undefined) return;
-    event.preventDefault();
-    const cards = [
+    const tickets = [
       ...event.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > li > button'),
     ];
-    const at = cards.indexOf(card);
-    cards[(at + step + cards.length) % cards.length]?.focus();
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    const row = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step !== undefined) {
+      const at = tickets.indexOf(ticket);
+      tickets[(at + step + tickets.length) % tickets.length]?.focus();
+    } else if (row !== undefined) {
+      inNextRow(tickets, ticket, row)?.focus();
+    } else return;
+    event.preventDefault();
   }
 
   // The chosen show is one key press away.
@@ -86,131 +92,94 @@ export function PickAShow(props: PickAShowProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Surprise me's eyes look at the chosen ticket, or, chosen itself, straight out.
+  useEffect(() => {
+    const at = wall.current?.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
+    const eyes = wall.current?.querySelector('[data-surprise]')?.getBoundingClientRect();
+    if (!at || !eyes) return;
+    const towards = (d: number, reach: number) => String(Math.max(-1, Math.min(1, d / reach)));
+    const look = wall.current!.style;
+    look.setProperty('--look-x', towards(middle(at) - middle(eyes), eyes.width / 2 || 1));
+    look.setProperty('--look-y', towards(at.top - eyes.top, eyes.height || 1));
+  }, [chosen, surprise]);
+
   return (
     <>
-      <main className={layout.main}>
-        <div className={layout.titleRow}>
-          <div className={`${layout.group} ${styles.title}`}>
-            <h1 className={`${layout.heading} ${styles.heading}`}>Pick a show</h1>
-            <p className={styles.whoIsIn}>
-              <span className={`${layout.pill} ${styles.count}`}>{count} in</span>{' '}
-              {names.map((name, index) => (
-                <Fragment key={index}>
-                  {index > 0 && ', '}
-                  <span dir="auto">{name}</span>
-                </Fragment>
-              ))}
-            </p>
-          </div>
+      <main className={`${layout.main} ${styles.main}`}>
+        <div className={styles.title}>
+          <h1 className={`${layout.heading} ${styles.heading}`}>Pick a show</h1>
+          <p className={`${layout.pill} ${styles.count}`}>{count} in</p>
         </div>
 
-        <ul className={styles.cards} aria-label="Shows" onKeyDown={onCardsKey}>
+        {surprise ? (
+          <Poster
+            name={SURPRISE}
+            about={SURPRISE_ABOUT}
+            next={[pool > 1 && `One of ${pool} shows.`, last && `Not ${last.name} again.`]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            <SurpriseStill mood="wide" big />
+          </Poster>
+        ) : (
+          chosen && (
+            <Poster
+              name={chosen.name}
+              about={chosen.description}
+              next={chosen.lineUp && `Next: ${nextPicks(chosen.lineUp)}.`}
+            >
+              <img className={styles.still} src={chosen.still} alt="" />
+              <PartingCurtain key={chosen.id} />
+            </Poster>
+          )
+        )}
+
+        <ul ref={wall} className={styles.wall} aria-label="Shows" onKeyDown={onTicketsKey}>
           {scenarios.map((scenario) => {
-            const runs = canRun(scenario);
-            const nameId = `${id}-${scenario.id}-name`;
-            const aboutId = `${id}-${scenario.id}-about`;
-            const badgeId = `${id}-${scenario.id}-badge`;
-            const last = runs && scenario.id === lastScenario;
-            const on = !surprise && scenario === chosen;
             const { min, max } = scenario.people;
             return (
-              <li key={scenario.id} className={styles.slot}>
-                <button
-                  type="button"
-                  className={styles.card}
-                  aria-pressed={runs ? on : undefined}
-                  aria-disabled={runs ? undefined : true}
-                  aria-labelledby={nameId}
-                  aria-describedby={last || !runs ? `${aboutId} ${badgeId}` : aboutId}
-                  onClick={() => {
-                    if (runs) onChoose(scenario);
-                  }}
-                >
-                  {on && (
-                    <span className={styles.check} data-check>
-                      <CheckIcon size={26} />
-                    </span>
-                  )}
-                  <span className={styles.still}>
-                    <img src={scenario.still} alt="" />
-                  </span>
-                  {last && (
-                    <span id={badgeId} className={`${styles.badge} ${styles.last}`}>
-                      Last time
-                    </span>
-                  )}
-                  <span className={styles.words}>
-                    <span id={nameId} className={styles.name}>
-                      {scenario.name}
-                    </span>
-                    <span id={aboutId} className={styles.about}>
-                      {scenario.description}
-                    </span>
-                  </span>
-                  <span className={styles.tags}>
-                    {!runs && (
-                      <span id={badgeId} className={`${styles.badge} ${styles.cannot}`}>
-                        {count > max
-                          ? `Takes at most ${max} people`
-                          : `Takes at least ${min} people`}
-                      </span>
-                    )}
-                    <span className={styles.badge}>
-                      <PeopleIcon size={18} />
-                      {peopleRange(scenario, '–')}
-                    </span>
-                    {scenario.lineUp && <span className={styles.badge}>+ Line-up</span>}
-                  </span>
-                </button>
-              </li>
+              <Ticket
+                key={scenario.id}
+                name={scenario.name}
+                about={scenario.description}
+                picture={<img className={styles.still} src={scenario.still} alt="" />}
+                on={!surprise && scenario === chosen}
+                last={scenario.id === lastScenario}
+                cannot={count > max ? `At most ${max}` : count < min ? `At least ${min}` : null}
+                onChoose={() => onChoose(scenario)}
+              />
             );
           })}
           {scenarios.length > 1 && (
-            <SurpriseCard
-              id={`${id}-surprise`}
-              runnable={runnable.length}
-              pool={pool}
+            <Ticket
+              name={SURPRISE}
+              about={SURPRISE_ABOUT}
+              picture={<SurpriseStill mood={runnable.length > 1 ? 'open' : 'shut'} />}
               on={surprise}
+              cannot={
+                runnable.length > 1
+                  ? null
+                  : runnable.length === 1
+                    ? 'Only 1 show can run'
+                    : 'No show can run'
+              }
               onChoose={onSurprise}
+              surprise
             />
           )}
         </ul>
-
-        {surprise ? (
-          <Chosen
-            id={`${id}-chosen`}
-            name={SURPRISE}
-            about={SURPRISE_ABOUT}
-            fits={`One of ${pool} shows.${last ? ` Not ${last.name} again.` : ''}`}
-            next="The show stays a secret until the curtain rises."
-          />
-        ) : (
-          chosen && (
-            <Chosen
-              id={`${id}-chosen`}
-              name={chosen.name}
-              about={chosen.description}
-              fits={`Takes ${peopleRange(chosen, ' to ')} people. You have ${count}.`}
-              next={
-                chosen.lineUp
-                  ? `Next you pick ${nextPicks(chosen.lineUp)}${lastLineUp ? ", or start with last time's" : ''}.`
-                  : 'No line-up: it starts as soon as you press Start.'
-              }
-            />
-          )
-        )}
       </main>
 
       <Bar back={{ label: "Who's in", onClick: onBack }}>
-        <div className={layout.end}>
+        <div className={`${layout.end} ${styles.end}`}>
           {!chosen && (
             <p ref={noShow} id={`${id}-reason`} className={layout.note} role="status" tabIndex={-1}>
               No show can run with {count} people.
             </p>
           )}
-          {!surprise && chosen?.lineUp && lastLineUp && (
+          {!surprise && chosen?.lineUp && (
             <Button variant="outline" onClick={() => onStartWithLastLineUp(chosen)}>
-              Start with last line-up
+              {lastLineUp ? 'Start with last line-up' : 'Skip the line-up'}
             </Button>
           )}
           <Button
@@ -243,116 +212,116 @@ export function PickAShow(props: PickAShowProps) {
   );
 }
 
-/**
- * The panel under the shows: the chosen show, or Surprise me, and its line;
- * why it can run, and what comes next. On a short screen, where the cards
- * leave their descriptions out, why it can run goes too: the chips say it.
- */
-function Chosen({
-  id,
+/** The chosen show, or Surprise me, big: its picture under a pelmet, its name, its line and what comes next. */
+function Poster({
   name,
   about,
-  fits,
   next,
+  children,
 }: {
-  id: string;
   name: string;
   about: string;
-  /** Why it can run today. */
-  fits: string;
-  /** What pressing the main button does. */
-  next: string;
+  next?: string;
+  /** Its picture. */
+  children: ReactNode;
 }) {
+  const id = useId();
   return (
-    <section className={styles.panel} aria-labelledby={id}>
-      <h2 id={id} className={styles.panelName}>
+    <section className={styles.poster} aria-labelledby={id}>
+      <div className={styles.frame} data-frame>
+        <div className={styles.picture}>{children}</div>
+        <svg className={styles.pelmet} viewBox="0 0 640 48" aria-hidden="true">
+          <path d={PELMET} />
+        </svg>
+      </div>
+      <h2 id={id} className={styles.posterName}>
         {name}
       </h2>
-      <p className={styles.panelAbout}>{about}</p>
-      <ul className={styles.facts}>
-        <li className={`${styles.fact} ${styles.factFits}`}>
-          <span className={`${styles.factMark} ${styles.fine}`} aria-hidden="true">
-            <CheckIcon size={22} />
-          </span>
-          {fits}
-        </li>
-        <li className={styles.fact}>
-          <span className={styles.factMark} aria-hidden="true">
-            <ArrowRightIcon size={22} />
-          </span>
-          {next}
-        </li>
-      </ul>
+      <p className={styles.about}>{about}</p>
+      {next && <p className={styles.next}>{next}</p>}
     </section>
   );
 }
 
-/**
- * Surprise me, as a card after the shows': its own picture, and how many
- * shows it draws from. It needs two shows that can run.
- */
-function SurpriseCard({
-  id,
-  runnable,
-  pool,
+/** Ten scallops along the hem. */
+const PELMET = `M4 4 H636 V22 ${Array.from(
+  { length: 10 },
+  (_, i) => `Q${636 - i * 63.2 - 31.6} 64 ${(636 - (i + 1) * 63.2).toFixed(1)} 22`,
+).join(' ')} Z`;
+
+/** One show on the wall, or Surprise me: its picture, with its name on a paper label. */
+function Ticket({
+  name,
+  about,
+  picture,
   on,
+  last = false,
+  cannot,
   onChoose,
+  surprise,
 }: {
-  id: string;
-  /** How many shows can run today. */
-  runnable: number;
-  /** How many of them it draws from. */
-  pool: number;
+  name: string;
+  about: string;
+  picture: ReactNode;
   on: boolean;
+  /** Played last time. */
+  last?: boolean;
+  /** Why it can't run today; null when it can. */
+  cannot: string | null;
   onChoose(): void;
+  surprise?: boolean;
 }) {
-  const runs = runnable > 1;
+  const id = useId();
+  const badge = cannot ?? (last ? 'Last time' : null);
   return (
-    <li className={styles.slot} data-surprise>
+    <li className={styles.place} data-surprise={surprise}>
       <button
         type="button"
-        className={styles.card}
-        aria-pressed={runs ? on : undefined}
-        aria-disabled={runs ? undefined : true}
+        className={styles.ticket}
+        aria-pressed={cannot ? undefined : on}
+        aria-disabled={cannot ? true : undefined}
         aria-labelledby={`${id}-name`}
-        aria-describedby={runs ? `${id}-about` : `${id}-about ${id}-badge`}
+        aria-describedby={badge ? `${id}-about ${id}-badge` : `${id}-about`}
         onClick={() => {
-          if (runs) onChoose();
+          if (!cannot) onChoose();
         }}
       >
-        {on && (
-          <span className={styles.check} data-check>
-            <CheckIcon size={26} />
+        {picture}
+        {badge && (
+          <span id={`${id}-badge`} className={cannot ? styles.cannot : styles.last}>
+            {badge}
           </span>
         )}
-        <span className={styles.still}>
-          <SurpriseStill chosen={on} />
-        </span>
-        <span className={styles.words}>
-          <span id={`${id}-name`} className={styles.name}>
-            {SURPRISE}
+        {on && (
+          <span className={styles.check} data-check>
+            <CheckIcon size={22} />
           </span>
-          <span id={`${id}-about`} className={styles.about}>
-            {SURPRISE_ABOUT}
-          </span>
+        )}
+        <span id={`${id}-name`} className={styles.label}>
+          {name}
         </span>
-        <span className={styles.tags}>
-          {runs ? (
-            <span className={styles.badge}>1 of {pool} shows</span>
-          ) : (
-            <span id={`${id}-badge`} className={`${styles.badge} ${styles.cannot}`}>
-              {runnable === 0 ? 'No show can run' : 'Only 1 show can run'}
-            </span>
-          )}
+        <span id={`${id}-about`} className="visually-hidden">
+          {about}
         </span>
       </button>
     </li>
   );
 }
 
-/** How many people a show takes: "2–12" on its card, "2 to 12" in the panel. */
-const peopleRange = ({ people: { min, max } }: Scenario, to: string) =>
-  min === max ? String(min) : `${min}${to}${max}`;
+const middle = (box: DOMRect) => box.left + box.width / 2;
+
+/** The ticket nearest `from` in the row below it, or above it for a `way` of -1. */
+function inNextRow(tickets: readonly HTMLElement[], from: HTMLElement, way: number) {
+  const at = from.getBoundingClientRect();
+  const beyond = tickets
+    .map((ticket) => ({ ticket, box: ticket.getBoundingClientRect() }))
+    .filter(({ box }) => (box.top - at.top) * way > 1);
+  const row = Math.min(...beyond.map(({ box }) => box.top * way));
+  const away = (box: DOMRect) => Math.abs(middle(box) - middle(at));
+  return beyond
+    .filter(({ box }) => box.top * way - row < 1)
+    .toSorted((a, b) => away(a.box) - away(b.box))[0]?.ticket;
+}
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
