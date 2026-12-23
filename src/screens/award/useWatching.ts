@@ -1,19 +1,8 @@
 import { useEffect, type RefObject } from 'react';
+import { lookTowards, middle, type Point } from '../../ui/look';
 
-interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
-/** What is this far away, in pixels, or further, is looked at out of the corner of an eye. */
-const FAR = 260;
 /** How long the pointer rests before the eyes go back to what they were watching. */
 const BORED_MS = 2500;
-
-const centre = (element: Element): Point => {
-  const { left, top, width, height } = element.getBoundingClientRect();
-  return { x: left + width / 2, y: top + height / 2 };
-};
 
 /**
  * Turns the eyes of everything marked `data-watches` in or on `watchers`
@@ -21,27 +10,18 @@ const centre = (element: Element): Point => {
  * `act` changes. While `follows`, they follow the pointer for as long as it
  * keeps moving.
  */
-export function useGaze(
+export function useWatching(
   watchers: RefObject<HTMLElement | null>,
   { at, act, follows }: { at: RefObject<Element | null> | null; act: number; follows: boolean },
 ) {
   useEffect(() => {
     const look = (point: Point | null) => {
-      const turns = [
-        ...(watchers.current?.querySelectorAll<HTMLElement>('[data-watches]') ?? []),
-      ].map((element) => {
-        if (!point) return { element, x: 0, y: 0 };
-        const from = centre(element);
-        const [x, y] = [point.x - from.x, point.y - from.y];
-        const reach = Math.max(FAR, Math.hypot(x, y));
-        return { element, x: x / reach, y: y / reach };
-      });
-      for (const { element, x, y } of turns) {
-        element.style.setProperty('--look-x', x.toFixed(2));
-        element.style.setProperty('--look-y', y.toFixed(2));
-      }
+      const eyes = [...(watchers.current?.querySelectorAll<HTMLElement>('[data-watches]') ?? [])];
+      // Every place is read before anything is written, so the page is laid out once.
+      const froms = eyes.map(middle);
+      eyes.forEach((each, index) => lookTowards(each, froms[index]!, point ?? froms[index]!));
     };
-    const lookBack = () => look(at?.current ? centre(at.current) : null);
+    const lookBack = () => look(at?.current ? middle(at.current) : null);
     lookBack();
     if (!follows) return;
 

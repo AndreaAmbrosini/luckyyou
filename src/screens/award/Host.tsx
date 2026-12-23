@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Mascot, type MascotMood } from '../../ui/Mascot';
-import { useGaze } from './gaze';
+import { useWatching } from './useWatching';
 import styles from './Host.module.css';
 
 export interface HostProps {
@@ -34,7 +34,7 @@ export function Host({ photo, mood, sag, settled, still, name, act, photoAt }: H
   const [dizzy, setDizzy] = useState(false);
   // Proud of its winner until the end, when it can only look at us.
   const winner = photo ? frame : name;
-  useGaze(host, { at: settled ? null : winner, act, follows: settled && !still });
+  useWatching(host, { at: settled ? null : winner, act, follows: settled && !still });
 
   useEffect(() => {
     if (!dizzy) return;

@@ -1,7 +1,7 @@
 import { useRef, type CSSProperties, type RefObject } from 'react';
 import { Eyes } from '../../ui/Eyes';
 import styles from './Audience.module.css';
-import { useGaze } from './gaze';
+import { useWatching } from './useWatching';
 
 export interface AudienceProps {
   /** Everyone in the pick but the winner. */
@@ -20,7 +20,7 @@ export interface AudienceProps {
 /** The ones who got away, watching from the dark along the bottom of the screen. */
 export function Audience({ names, photos, feeling, at, act }: AudienceProps) {
   const seats = useRef<HTMLDivElement>(null);
-  useGaze(seats, { at, act, follows: feeling === 'watching' });
+  useWatching(seats, { at, act, follows: feeling === 'watching' });
 
   return (
     <div className={styles.audience} aria-hidden="true" data-audience>

@@ -1,16 +1,10 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
+import { lookTowards, middle, type Point } from './look';
 
 /** How long a glance lasts once nothing holds it, in milliseconds. */
 const GLANCE = 2000;
-/** Things this far away or further, in pixels, are looked at from the corner of the eye. */
-const FAR = 220;
 
 const lessMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-
-interface Point {
-  readonly x: number;
-  readonly y: number;
-}
 
 /** What a glance can land on: a whole tile, else a control. */
 const seenAt = (at: EventTarget | null) =>
@@ -53,13 +47,7 @@ export function useGaze(room: RefObject<HTMLElement | null>, chase: boolean) {
           each.style.removeProperty('--look-y');
           return;
         }
-        const from = froms[index];
-        const x = from ? to.x - from.x : 0;
-        const y = from ? to.y - from.y : 0;
-        const away = Math.hypot(x, y);
-        const reach = Math.max(away, FAR);
-        each.style.setProperty('--look-x', (x / reach).toFixed(2));
-        each.style.setProperty('--look-y', (y / reach).toFixed(2));
+        const away = lookTowards(each, froms[index] ?? to, to);
         // A glance spreads outwards from what drew it; a chase keeps up.
         each.style.setProperty('--look-delay', `${chasing.current ? 0 : Math.round(away / 6)}ms`);
       });
@@ -114,9 +102,4 @@ export function useGaze(room: RefObject<HTMLElement | null>, chase: boolean) {
   }, [aim, glance]);
 
   return glance;
-}
-
-function middle(element: Element) {
-  const { left, top, width, height } = element.getBoundingClientRect();
-  return { x: left + width / 2, y: top + height / 2 };
 }
