@@ -322,6 +322,24 @@ describeSpec(await loadFeature('./setup.feature'), ({ Rule }) => {
       });
     });
 
+    RuleScenario('The header takes two rows on a phone', ({ Given, Then, And }) => {
+      const rules = () =>
+        css('../src/screens/Header.module.css').split('@media (width < 40rem)')[1];
+      Given('a 390 by 844 window', () => {
+        renderApp();
+      });
+      Then(
+        "the logo's star and the round buttons are on one row, and the steps on the next",
+        () => {
+          expect(rules()).toMatch(/\.header \.word \{[^}]*position: absolute/);
+          expect(rules()).toMatch(/\.steps \{[^}]*order: 1;[^}]*width: 100%/);
+        },
+      );
+      And('the music panel spans the header', () => {
+        expect(rules()).toMatch(/\.panel \{[^}]*left: 0;[^}]*width: auto/);
+      });
+    });
+
     RuleScenario('A full team fits without scrolling', ({ Given, Then }) => {
       Given('a 1280 by 720 window and 13 or 14 people', () => {
         tiles(13);

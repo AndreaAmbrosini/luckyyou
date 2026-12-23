@@ -274,3 +274,54 @@
   margin: 0;
   color: var(--color-text-soft);
 }
+
+/* On a phone, two rows: the logo's star and the round buttons, then the steps. */
+@media (width < 40rem) {
+  .header {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+    min-height: 0;
+  }
+
+  /* Folded away, and still read out. */
+  .header .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .header .sparkle svg {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .steps {
+    order: 1;
+    width: 100%;
+  }
+
+  /* The music panel spans the header: beside its button, it would run off the window. */
+  .header {
+    position: relative;
+  }
+
+  .music {
+    position: static;
+  }
+
+  .panel {
+    top: 4.25rem;
+    left: 0;
+    width: auto;
+  }
+
+  .volume {
+    grid-template-columns: auto minmax(0, 1fr) 3.5rem;
+  }
+
+  .volume input {
+    min-width: 0;
+  }
+}

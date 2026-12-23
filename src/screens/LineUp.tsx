@@ -876,13 +876,24 @@ interface PostcardsProps {
  */
 function Postcards({ themes, theme, surprise, onChange }: PostcardsProps) {
   const drawn = themes.find((each) => each.name === theme.name)!;
+  const strip = useRef<HTMLDivElement>(null);
+
+  // On a phone the row scrolls sideways: it opens with the chosen one in the middle.
+  useLayoutEffect(() => {
+    const row = strip.current!;
+    const on = row.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
+    if (on) {
+      row.scrollLeft +=
+        on.left - row.getBoundingClientRect().left - (row.clientWidth - on.width) / 2;
+    }
+  }, []);
   const mark = (kind: string, icon: ReactNode) => (
     <span className={styles.mark} data-mark={kind}>
       {icon}
     </span>
   );
   return (
-    <div className={styles.postcards} role="group" aria-label="Theme">
+    <div ref={strip} className={styles.postcards} role="group" aria-label="Theme">
       <button
         type="button"
         className={styles.postcard}
