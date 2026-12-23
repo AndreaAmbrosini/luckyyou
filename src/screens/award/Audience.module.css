@@ -1,0 +1,82 @@
+/*
+ * It wants a row's height, but takes only what the card and the buttons
+ * leave: short of room its eyes shrink, and too short it isn't there.
+ */
+.audience {
+  position: relative;
+  flex: 0 1 5.5rem;
+  order: 1;
+  align-self: stretch;
+  min-height: 0;
+  overflow: clip;
+  color: var(--color-text);
+  container-type: size;
+}
+
+.seats {
+  /* Up to a dozen share a row, on a phone too. */
+  --share: calc(100cqw / var(--count));
+  --seat: min(5.75rem, var(--share) * 0.76, 150cqh);
+
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: min(2.125rem, var(--share) * 0.22);
+  height: 100%;
+}
+
+.seat {
+  flex-shrink: 0;
+  width: var(--seat);
+}
+
+/* They peek over the bottom of the screen, which hides a little of them. */
+.eyes {
+  width: 100%;
+  margin-bottom: calc(var(--seat) * -0.08);
+}
+
+.photo {
+  display: block;
+  width: calc(var(--seat) * 0.72);
+  margin: 0 auto calc(var(--seat) * -0.1);
+  border: var(--line) solid var(--color-paper);
+  border-radius: 50%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  rotate: calc(var(--look-x, 0) * 9deg);
+}
+
+@container (height < 2.25rem) {
+  .seats {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .photo {
+    transition: rotate 0.25s ease-out;
+  }
+
+  /* They come up out of the dark as the card drops. */
+  .eyes,
+  .photo {
+    animation: peek 0.5s ease-out calc(0.1s + var(--n) * 0.03s) both;
+  }
+
+  .seats[data-feeling='relieved'] .seat {
+    animation: hop 0.5s calc(var(--n) * 0.05s) 2;
+  }
+}
+
+@keyframes peek {
+  from {
+    transform: translateY(120%);
+  }
+}
+
+@keyframes hop {
+  40% {
+    transform: translateY(-22%);
+  }
+}
