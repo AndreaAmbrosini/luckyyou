@@ -1,5 +1,5 @@
 import { loadFeature } from '@amiceli/vitest-cucumber';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, vi } from 'vitest';
 import type { Show } from '../src/scenario-kit/contract';
 import { FULL_LEVEL, melody, type Music } from '../src/scenario-kit/music';
@@ -16,9 +16,10 @@ import {
   startShow,
   storeSettings,
   storeTicked,
+  TEAM,
 } from './support/app';
 import { fakeAudio, type FakeAudio } from './support/audio';
-import { fakeScenario } from './support/fake-scenarios';
+import { fakeScenario, type FakeScenario } from './support/fake-scenarios';
 import { describeSpec } from './support/spec';
 
 const PEOPLE = ['Anna', 'Ben', 'Carla'];
@@ -64,19 +65,264 @@ async function startMusicShow() {
 /** The music's level now, as a share of its full level. */
 const musicLevel = (audio: FakeAudio) => audio.outputLevels[0]! / FULL_LEVEL;
 
-const press = (key: string) => fireEvent.keyDown(window, { key });
+/** The curtain, while it is closed or parting. */
+const curtain = () => document.querySelector<HTMLElement>('[data-curtain]');
+const isClosed = () => curtain()?.dataset.curtain === 'closed';
+/** What the sign says now: the show's name or a "?", then the line. */
+const sign = () => {
+  const faces = [...curtain()!.querySelectorAll<HTMLElement>('[data-face]')];
+  const up = faces.find((face) => getComputedStyle(face).visibility !== 'hidden')!;
+  return [...up.children].map((line) => line.textContent);
+};
+const eyes = () => curtain()!.querySelectorAll('svg[data-mood]');
+const announced = () => within(curtain()!).getByRole('status').textContent;
 
-const onShowsStep = () =>
+/**
+ * Chooses `shows` and presses Start, with the curtain on and the clock in the
+ * test's hands: the first show, or Surprise me when `surprise`.
+ */
+function closeCurtain(
+  shows: readonly FakeScenario[],
+  { names = PEOPLE, surprise = false }: { names?: readonly string[]; surprise?: boolean } = {},
+) {
+  storeTicked(names);
+  renderApp({ scenarios: shows, curtain: true });
+  fireEvent.click(screen.getByRole('button', { name: 'Next: pick a show' }));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  fireEvent.click(
+    surprise ? screen.getByRole('button', { name: 'Surprise me' }) : showCard(shows[0]!.name),
+  );
+  fireEvent.click(mainButton());
+}
+
+/** Moves the clock on in small steps: each phase of the curtain sets the next one's timer. */
+async function pass(seconds: number) {
+  const step = 20;
+  for (let left = Math.round((seconds * 1000) / step); left > 0; left--) {
+    await act(async () => vi.advanceTimersByTime(step));
+  }
+}
+
+/** The show plays, and the curtain is on its way out. */
+function expectParting(show: FakeScenario) {
+  expect(show.runs).toHaveLength(1);
+  expect(curtain()).toHaveAttribute('data-curtain', 'parting');
+}
+
+const press = (key: string) => void fireEvent.keyDown(window, { key });
+
+const onShowsStep = () => {
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pick a show');
+};
 
 describeSpec(await loadFeature('./show.feature'), ({ Rule }) => {
+  Rule('A curtain opens the show', ({ RuleScenario, RuleScenarioOutline }) => {
+    RuleScenario('The curtain names the show, then parts on it', ({ Given, When, Then, And }) => {
+      const { scenario } = endlessShow();
+      let names: string[] = [];
+      Given('{int} people are in', (_, count: number) => {
+        names = TEAM.slice(0, count);
+      });
+      When('I start the show', () => closeCurtain([scenario], { names }));
+      Then('a sign on the curtain names the show, over one dry line', () => {
+        expect(sign()).toEqual([scenario.name, expect.stringMatching(/\.$/)]);
+      });
+      And('{int} pairs of eyes peek out under it', (_, count: number) => {
+        expect(eyes()).toHaveLength(count);
+      });
+      And('nothing on it says who is in the pick', () => {
+        for (const name of names) expect(curtain()).not.toHaveTextContent(name);
+      });
+      When('{number} seconds have passed', async (_, seconds: number) => {
+        await pass(seconds - 0.1);
+        expect(isClosed()).toBe(true);
+        expect(scenario.runs).toHaveLength(0);
+        await pass(0.1);
+      });
+      Then('the show starts as the curtain parts', () => expectParting(scenario));
+      And('a second later the curtain is gone', async () => {
+        await pass(1);
+        expect(curtain()).toBeNull();
+        expect(scenario.runs).toHaveLength(1);
+      });
+    });
+
+    RuleScenario('Eight pairs of eyes are the most that fit', ({ Given, When, Then }) => {
+      let names: string[] = [];
+      Given('{int} people are in', (_, count: number) => {
+        names = TEAM.slice(0, count);
+      });
+      When('I start the show', () => closeCurtain([endlessShow().scenario], { names }));
+      Then('{int} pairs of eyes peek out under it', (_, count: number) => {
+        expect(eyes()).toHaveLength(count);
+      });
+    });
+
+    RuleScenario('Surprise me keeps its show until the last moment', ({ When, Then }) => {
+      const { play } = endlessShow().scenario;
+      const shows = ['Alpha', 'Beta'].map((name) => fakeScenario({ name, play }));
+      const drawn = () => shows.find(({ name }) => curtain()!.textContent.includes(name))!;
+      When('I start Surprise me', () => closeCurtain(shows, { surprise: true }));
+      Then('the sign says "?", and nothing names the show', async () => {
+        await pass(1.5);
+        expect(sign()[0]).toBe('?');
+        expect(announced()).toBe('');
+      });
+      When('{number} seconds have passed', (_, seconds: number) => pass(seconds - 1.5));
+      Then('the sign names the show', () => {
+        expect(sign()[0]).toBe(drawn().name);
+        expect(announced()).toBe(drawn().name);
+        expect(isClosed()).toBe(true);
+      });
+      When('{number} more seconds have passed', (_, seconds: number) => pass(seconds));
+      Then('the show starts as the curtain parts', () => expectParting(drawn()));
+    });
+
+    RuleScenario('The dry line is never the same twice in a row', ({ When, Then }) => {
+      const lines: string[] = [];
+      When('I start the show {int} times', async (_, times: number) => {
+        const { scenario } = endlessShow();
+        closeCurtain([scenario]);
+        for (let time = 0; time < times; time++) {
+          if (time > 0) fireEvent.click(mainButton());
+          lines.push(sign()[1]!);
+          press('Escape');
+        }
+        expect(lines).toHaveLength(times);
+      });
+      Then('no curtain has the line of the one before', () => {
+        lines.slice(1).forEach((line, index) => expect(line).not.toBe(lines[index]));
+      });
+    });
+
+    RuleScenarioOutline('<action> skips to the opening', ({ Given, When, Then }, { action }) => {
+      const { scenario } = endlessShow();
+      Given('the curtain is closed', async () => {
+        closeCurtain([scenario]);
+        await pass(0.2);
+        expect(isClosed()).toBe(true);
+      });
+      When('the host uses <action>', async () => {
+        if (action === 'a click') fireEvent.click(curtain()!);
+        else press(' ');
+        await pass(0.1);
+      });
+      Then('the show starts as the curtain parts', () => expectParting(scenario));
+    });
+
+    RuleScenario("A double click on Start doesn't skip", ({ When, Then }) => {
+      When('I double-click Start', async () => {
+        closeCurtain([endlessShow().scenario]);
+        fireEvent.click(curtain()!, { detail: 2 });
+        await pass(0.5);
+      });
+      Then('the curtain is still closed', () => expect(isClosed()).toBe(true));
+    });
+
+    RuleScenario("The keys that change the music don't skip", ({ Given, When, Then, And }) => {
+      const { scenario } = endlessShow();
+      Given('the curtain is closed', () => closeCurtain([scenario]));
+      When('I press the up arrow, the down arrow and M', async () => {
+        for (const key of ['ArrowUp', 'ArrowDown', 'm']) press(key);
+        await pass(0.5);
+      });
+      Then('the curtain is still closed', () => {
+        expect(isClosed()).toBe(true);
+        expect(scenario.runs).toHaveLength(0);
+      });
+      And('"♪ off" shows for a second, then goes', async () => {
+        expect(screen.getByText('♪ off')).toBeVisible();
+        await pass(0.5);
+        expect(screen.queryByText('♪ off')).not.toBeInTheDocument();
+      });
+    });
+
+    RuleScenario('Esc behind the curtain cancels the show', ({ Given, When, Then, And }) => {
+      const { scenario } = endlessShow();
+      Given('the curtain is closed', () => closeCurtain([scenario]));
+      When('I press Esc', () => press('Escape'));
+      Then("I'm back to picking a show", onShowsStep);
+      And('the show never started', async () => {
+        await pass(5);
+        expect(scenario.runs).toHaveLength(0);
+        onShowsStep();
+      });
+    });
+
+    RuleScenario(
+      'Leaving fullscreen behind the curtain cancels the show',
+      ({ Given, When, Then, And }) => {
+        const { scenario } = endlessShow();
+        Given('the curtain is closed in fullscreen', async () => {
+          fakeFullscreen(true);
+          await document.documentElement.requestFullscreen();
+          closeCurtain([scenario]);
+        });
+        When('the page leaves fullscreen', () => act(() => document.exitFullscreen()));
+        Then("I'm back to picking a show", onShowsStep);
+        And('the show never started', async () => {
+          await pass(5);
+          expect(scenario.runs).toHaveLength(0);
+        });
+      },
+    );
+
+    RuleScenario('Run again starts at once', ({ Given, When, Then }) => {
+      const scenario = fakeScenario();
+      Given('a show has reached its result', async () => {
+        closeCurtain([scenario]);
+        await pass(2.6);
+        vi.useRealTimers();
+        await resultHeading();
+      });
+      When('I choose "Run again"', () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Run again', hidden: true }));
+        expect(curtain()).toBeNull();
+      });
+      Then('the show starts without a curtain', () =>
+        waitFor(() => expect(scenario.runs).toHaveLength(2)),
+      );
+    });
+
+    RuleScenario(
+      'With reduced motion the curtain stands still, and for less time',
+      ({ Given, When, And, Then }) => {
+        const { scenario } = endlessShow();
+        Given('the browser asks for reduced motion', () => {
+          vi.stubGlobal('matchMedia', (query: string) => ({ matches: /reduce/.test(query) }));
+        });
+        When('I start the show', () => closeCurtain([scenario]));
+        And('{number} seconds have passed', async (_, seconds: number) => {
+          await pass(seconds - 0.1);
+          expect(isClosed()).toBe(true);
+          await pass(0.1);
+        });
+        Then('the show starts as the curtain parts', () => expectParting(scenario));
+      },
+    );
+
+    RuleScenario("Screen readers hear the show's name once", ({ When, Then }) => {
+      const { scenario } = endlessShow();
+      When('I start the show', () => closeCurtain([scenario]));
+      Then("the show's name is announced politely, once", async () => {
+        // Empty at first: a status only speaks when its text changes.
+        expect(announced()).toBe('');
+        await pass(1);
+        expect(announced()).toBe(scenario.name);
+        for (const face of curtain()!.querySelectorAll('[data-face]')) {
+          expect(face.closest('[aria-hidden="true"]')).not.toBeNull();
+        }
+      });
+    });
+  });
+
   Rule('The show has the whole window', ({ RuleScenario }) => {
     RuleScenario('Nothing but the scenario is on screen', ({ When, Then, And }) => {
       const { scenario, show } = endlessShow();
       let app: HTMLElement;
-      When('the show starts', async () => {
-        await startShow(PEOPLE, scenario);
-        await waitFor(() => expect(show()).not.toBeNull());
+      When('the curtain is up', async () => {
+        closeCurtain([scenario]);
+        await pass(3.6);
         app = document.body.firstElementChild as HTMLElement;
       });
       Then('the scenario fills the whole window', () => {
@@ -93,6 +339,7 @@ describeSpec(await loadFeature('./show.feature'), ({ Rule }) => {
       });
       And('the app draws nothing on top of it', () => {
         expect(app.children).toHaveLength(1);
+        expect(app.firstElementChild!.children).toHaveLength(1);
         expect(screen.queryByRole('banner')).not.toBeInTheDocument();
         expect(screen.queryByRole('main')).not.toBeInTheDocument();
       });
@@ -124,6 +371,57 @@ describeSpec(await loadFeature('./show.feature'), ({ Rule }) => {
         expect(played).toBe(true);
         expect(outputs).not.toHaveBeenCalled();
       });
+    });
+
+    RuleScenario(
+      'A drum roll plays behind the curtain, and stops with it',
+      ({ Given, When, Then }) => {
+        let audio: FakeAudio;
+        Given('the sound is on', () => {
+          storeSettings({ muted: false, lastScenario: null });
+          audio = fakeAudio();
+        });
+        When('the curtain closes', async () => {
+          closeCurtain([endlessShow().scenario]);
+          await pass(0.5);
+        });
+        Then('a drum roll is heard', () => {
+          expect(audio.opened).toBe(1);
+          expect(audio.started).toBeGreaterThan(20);
+        });
+        When('I press Esc', () => press('Escape'));
+        Then('its sound is over', () => expect(audio.closed).toBe(1));
+      },
+    );
+
+    RuleScenario(
+      'A curtain skipped before the drums come in stays without them',
+      ({ Given, When, Then }) => {
+        let audio: FakeAudio;
+        Given('the sound is on', () => {
+          storeSettings({ muted: false, lastScenario: null });
+          audio = fakeAudio();
+        });
+        When('the curtain is skipped at once', async () => {
+          closeCurtain([endlessShow().scenario]);
+          press(' ');
+          await pass(0.5);
+        });
+        Then('nothing is heard', () => expect(audio.started).toBe(0));
+      },
+    );
+
+    RuleScenario('A muted curtain makes no sound', ({ Given, When, Then }) => {
+      let audio: FakeAudio;
+      Given('the sound is off', () => {
+        storeSettings({ muted: true, lastScenario: null });
+        audio = fakeAudio();
+      });
+      When('the curtain closes and parts', async () => {
+        closeCurtain([endlessShow().scenario]);
+        await pass(3.6);
+      });
+      Then('nothing is heard', () => expect(audio.opened).toBe(0));
     });
   });
 
@@ -307,16 +605,12 @@ describeSpec(await loadFeature('./show.feature'), ({ Rule }) => {
     });
 
     RuleScenario(
-      'A scenario that never ends is stopped after 35 seconds',
+      'A scenario that never ends is stopped 35 seconds after the curtain parts',
       ({ Given, When, Then, And }) => {
         const { scenario, show } = endlessShow();
-        Given('a scenario that never finishes', () => {
-          storeTicked(PEOPLE);
-          renderApp({ scenarios: [scenario] });
-          fireEvent.click(screen.getByRole('button', { name: 'Next: pick a show' }));
-          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-          fireEvent.click(showCard(scenario.name));
-          fireEvent.click(mainButton());
+        Given('a scenario that never finishes, behind the curtain', async () => {
+          closeCurtain([scenario]);
+          await pass(2.6);
         });
         When('the show has run for {int} seconds', async (_, seconds: number) => {
           await act(async () => vi.advanceTimersByTime(seconds * 1000 - 1));
