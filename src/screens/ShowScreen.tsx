@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ChosenLook, Scenario } from '../scenario-kit/contract';
 import { runScenario } from '../scenario-kit/run';
 import { isFullscreen } from '../ui/fullscreen';
+import { Curtain, type CurtainPhase } from './Curtain';
 import styles from './ShowScreen.module.css';
 
 /** A show that hasn't ended by then is stopped, and the result comes anyway. */
@@ -11,6 +12,9 @@ export const SHOW_TIME_LIMIT_MS = 35_000;
 const BADGE_MS = 1000;
 /** How far one press of an arrow key moves the music's volume, in percent. */
 const VOLUME_STEP = 5;
+const MUSIC_KEY = /^(ArrowUp|ArrowDown|m)$/i;
+/** Keys pressed on the way to something else, such as another window or fullscreen. */
+const PASSING_KEY = /^(Alt|AltGraph|CapsLock|Control|Meta|Shift|F\d+|Audio.*|Media.*)$/;
 
 /** One show: who is in it, and the pick the app made before it started. */
 export interface Run {
@@ -54,24 +58,32 @@ export interface ShowScreenProps {
   onMusicChange?(settings: MusicSettings): void;
 }
 
-/** Hands the scenario the whole window for one run. */
+/** Hands the scenario the whole window for one run, from the moment its curtain parts. */
 export function ShowScreen({ run, onFinish, onCancel, music, onMusicChange }: ShowScreenProps) {
   const host = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onFinish, onCancel, onMusicChange });
   /** The music as the keys have left it; the show reads its level as it plays. */
   const tuned = useRef({ settings: music, level: run.music });
-  const [badge, setBadge] = useState<string | null>(null);
+  const [badge, setBadge] = useState<{ text: string } | null>(null);
+  const [curtain, setCurtain] = useState<CurtainPhase>(run.opening ? 'closed' : 'gone');
+  const started = curtain === 'open' || curtain === 'gone';
 
   useLayoutEffect(() => {
     handlers.current = { onFinish, onCancel, onMusicChange };
   });
 
   useEffect(() => {
+    if (!badge) return;
+    const timer = window.setTimeout(() => setBadge(null), BADGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [badge]);
+
+  useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
     let gone = false;
-    let badgeTimer: number | undefined;
     const cancel = () => {
+      if (!started) return handlers.current.onCancel();
       cancelled = true;
       controller.abort();
     };
@@ -90,15 +102,21 @@ export function ShowScreen({ run, onFinish, onCancel, music, onMusicChange }: Sh
       if (!next) return false;
       tuned.current = { settings: next, level: next.music ? next.musicVolume / 100 : 0 };
       handlers.current.onMusicChange?.(next);
-      setBadge(next.music ? `♪ ${next.musicVolume}%` : '♪ off');
-      window.clearTimeout(badgeTimer);
-      badgeTimer = window.setTimeout(() => setBadge(null), BADGE_MS);
+      setBadge({ text: next.music ? `♪ ${next.musicVolume}%` : '♪ off' });
       return true;
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') cancel();
       else if (tune(event.key)) event.preventDefault();
+      // The key that started the show may still be held down.
+      else if (
+        !started &&
+        !event.repeat &&
+        !MUSIC_KEY.test(event.key) &&
+        !PASSING_KEY.test(event.key)
+      )
+        setCurtain((now) => (now === 'closed' ? 'parting' : now));
     };
     const startedInFullscreen = isFullscreen();
     const onFullscreenChange = () => {
@@ -106,8 +124,13 @@ export function ShowScreen({ run, onFinish, onCancel, music, onMusicChange }: Sh
     };
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('fullscreenchange', onFullscreenChange);
-    const watchdog = window.setTimeout(() => controller.abort(), SHOW_TIME_LIMIT_MS);
+    const release = () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+    };
+    if (!started) return release;
 
+    const watchdog = window.setTimeout(() => controller.abort(), SHOW_TIME_LIMIT_MS);
     void runScenario(run.scenario, {
       host: host.current!,
       names: run.names,
@@ -129,17 +152,25 @@ export function ShowScreen({ run, onFinish, onCancel, music, onMusicChange }: Sh
       gone = true;
       controller.abort();
       window.clearTimeout(watchdog);
-      window.clearTimeout(badgeTimer);
-      window.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      release();
     };
-  }, [run]);
+  }, [run, started]);
 
   return (
     <div ref={host} className={styles.host}>
+      {run.opening && curtain !== 'gone' && (
+        <Curtain
+          show={run.scenario.name}
+          count={run.names.length}
+          opening={run.opening}
+          muted={run.muted}
+          phase={curtain}
+          onPhase={setCurtain}
+        />
+      )}
       {badge && (
         <p className={styles.badge} role="status">
-          {badge}
+          {badge.text}
         </p>
       )}
     </div>
