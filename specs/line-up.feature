@@ -76,6 +76,13 @@ Feature: The Line-up
       Then the Line-up scrolls between the header and the bottom bar
       And every card holds its name, die and pin, and no two cards overlap
 
+    Scenario: A phone scrolls the themes and everyone sideways
+      Given a show with themes, its last one chosen, in a 390 by 844 window
+      When the Line-up opens
+      Then the themes are one strip that scrolls sideways, each postcard 8.5rem wide
+      And the chosen theme's postcard is scrolled to the middle of it
+      And everyone stands in one strip that scrolls sideways, each card 9.5rem wide
+
   Rule: Changing a look
 
     Scenario: The chosen one of each option is marked and named

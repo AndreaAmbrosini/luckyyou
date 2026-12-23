@@ -38,6 +38,11 @@ Feature: Setting up a pick
       Then the tiles stand two across, every name in whole words, clear of its tick box and its eyes
       And the middle scrolls, down to the add field, between the header and the bar
 
+    Scenario: The header takes two rows on a phone
+      Given a 390 by 844 window
+      Then the logo's star and the round buttons are on one row, and the steps on the next
+      And the music panel spans the header
+
     Scenario: A full team fits without scrolling
       Given a 1280 by 720 window and 13 or 14 people
       Then every tile and the add field are in view

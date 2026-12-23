@@ -637,6 +637,41 @@ describeSpec(await loadFeature('./line-up.feature'), ({ Rule }) => {
         }
       });
     });
+
+    RuleScenario(
+      'A phone scrolls the themes and everyone sideways',
+      ({ Given, When, Then, And }) => {
+        // jsdom has no layout: the stylesheet, and where the row is scrolled to.
+        const phoneRules = () =>
+          css('../src/screens/LineUp.module.css').split('@media (width < 40rem)')[1];
+        const themeRow = () => screen.getByRole('group', { name: 'Theme' });
+
+        Given('a show with themes, its last one chosen, in a 390 by 844 window', () => {
+          localStorage.setItem(themeKey('Hat Show'), JSON.stringify('snow'));
+          vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(342);
+          vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+            this: Element,
+          ) {
+            const chosen = this.matches('[aria-label="Theme"] [aria-pressed="true"]');
+            return new DOMRect(chosen ? 400 : 0, 0, chosen ? 136 : 342, 0);
+          });
+        });
+        When('the Line-up opens', () => openLineUp(TEAM.slice(0, 8), themedShow()));
+        Then('the themes are one strip that scrolls sideways, each postcard 8.5rem wide', () => {
+          expect(phoneRules()).toMatch(
+            /\.postcards \{[^}]*grid-auto-columns: 8\.5rem;[^}]*overflow-x: auto/,
+          );
+        });
+        And("the chosen theme's postcard is scrolled to the middle of it", () => {
+          expect(themeRow().scrollLeft).toBe(400 - (342 - 136) / 2);
+        });
+        And('everyone stands in one strip that scrolls sideways, each card 9.5rem wide', () => {
+          expect(phoneRules()).toMatch(
+            /\.places \{[^}]*grid-auto-columns: 9\.5rem;[^}]*overflow-x: auto/,
+          );
+        });
+      },
+    );
   });
 
   Rule('Changing a look', ({ RuleScenario }) => {
